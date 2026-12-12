@@ -92,7 +92,8 @@ public class VivoxVoiceManager : MonoBehaviour
 
         try
         {
-            await VivoxService.Instance.LoginAsync(new LoginOptions { DisplayName = playerName }); // QUITAR EN CASO DE VOLVER A LA VERSION ANTERIOR: reemplazar por → await VivoxService.Instance.LoginAsync();
+            // Desactivar en caso de volver a la versión anterior y reemplazar por: await VivoxService.Instance.LoginAsync();
+            await VivoxService.Instance.LoginAsync(new LoginOptions { DisplayName = playerName }); 
             Debug.Log($"Logged into Vivox as {playerName}.");
         }
         catch (Exception ex)
@@ -114,14 +115,6 @@ public class VivoxVoiceManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Une al usuario a un canal posicional 3D de Vivox.
-    /// El volumen se atenúa según la distancia entre jugadores.
-    /// Después de unirse, llamar periódicamente a UpdatePosition3D con la posición de la cámara.
-    /// </summary>
-    /// <param name="channelName">Nombre del canal posicional.</param>
-    /// <param name="audibleDistance">Distancia máxima de escucha (unidades de Unity). Por defecto 25.</param>
-    /// <param name="conversationalDistance">Distancia a la que se escucha al 100%. Por defecto 2.</param>
     public async Task JoinPositionalChannelAsync(string channelName, int audibleDistance = 14, int conversationalDistance = 4)
     {
         try
@@ -136,11 +129,7 @@ public class VivoxVoiceManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Actualiza la posición del oyente local en el canal posicional.
-    /// Debe llamarse periódicamente (ej. cada 0.1 s) mientras el canal posicional esté activo.
-    /// speakerPos y listenerPos son típicamente la misma posición (la cámara/cabeza del jugador).
-    /// </summary>
+    // Actualización de la posición del oyente en el canal posicional.
     public void UpdatePosition3D(string channelName, Vector3 speakerPos, Vector3 listenerPos, Vector3 atOrient, Vector3 upOrient)
     {
         try
@@ -200,10 +189,7 @@ public class VivoxVoiceManager : MonoBehaviour
         return !(string.IsNullOrEmpty(_issuer) && string.IsNullOrEmpty(_domain) && string.IsNullOrEmpty(_server));
     }
 
-    // ─────────────────────────────────────────────
-    //  Mute de micrófono
-    // ─────────────────────────────────────────────
-
+    //  Silencio del micrófono
     private bool _isMuted = false;
     private bool _prevPrimaryLeft = false;
     public bool IsMuted => _isMuted;
@@ -231,7 +217,7 @@ public class VivoxVoiceManager : MonoBehaviour
 
     private void CheckMuteInput()
     {
-        // Teclado: Ctrl+M
+        // Teclado: ALT+M para silenciar el micrófono
         if (Input.GetKeyDown(KeyCode.M) && (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)))
         {
             ToggleMute();
@@ -262,11 +248,11 @@ public class VivoxVoiceManager : MonoBehaviour
         {
             VivoxService.Instance.MuteInputDevice();
             _isMuted = true;
-            Debug.Log("[VivoxVoiceManager] Micrófono MUTEADO");
+            Debug.Log("[VivoxVoiceManager] Micrófono desactivado.");
         }
         catch (Exception ex)
         {
-            Debug.LogError($"[VivoxVoiceManager] Error al mutear micrófono: {ex.Message}");
+            Debug.LogError($"[VivoxVoiceManager] Error al mutear el micrófono: {ex.Message}");
         }
     }
 
@@ -276,11 +262,11 @@ public class VivoxVoiceManager : MonoBehaviour
         {
             VivoxService.Instance.UnmuteInputDevice();
             _isMuted = false;
-            Debug.Log("[VivoxVoiceManager] Micrófono ACTIVADO");
+            Debug.Log("[VivoxVoiceManager] Micrófono activado.");
         }
         catch (Exception ex)
         {
-            Debug.LogError($"[VivoxVoiceManager] Error al desmutear micrófono: {ex.Message}");
+            Debug.LogError($"[VivoxVoiceManager] Error al desmutear el micrófono: {ex.Message}");
         }
     }
 

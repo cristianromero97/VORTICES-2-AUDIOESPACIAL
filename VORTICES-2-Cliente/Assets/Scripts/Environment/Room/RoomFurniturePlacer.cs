@@ -3,22 +3,9 @@ using System.Collections.Generic;
  
 namespace Vortices
 {
-    /// <summary>
-    /// RoomFurniturePlacer: Única responsabilidad — instanciar y posicionar prefabs de muebles
-    /// dentro de una sala generada, respetando reglas de colocación (sala específica, cada N salas,
-    /// izquierda/derecha, apilar sobre otro mueble).
-    ///
-    /// Es llamado por <see cref="CorridorRoomsGenerator"/> una vez construida cada sala.
-    /// Delega la inyección de audio a <see cref="FurnitureAudioInjector"/>.
-    /// No sabe nada de geometría de pasillos ni de audio.
-    /// </summary>
     [DisallowMultipleComponent]
     public class RoomFurniturePlacer : MonoBehaviour
     {
-        // ─────────────────────────────────────────────
-        //  Data class
-        // ─────────────────────────────────────────────
-    
         [System.Serializable]
         public class FurniturePlacement
         {
@@ -75,11 +62,6 @@ namespace Vortices
             [Tooltip("Configuración de SoundEmitter por sala. Dejar sin overrides para que el mueble no emita sonido.")]
             public FurnitureAudioInjector.FurnitureAudioConfig audio = new FurnitureAudioInjector.FurnitureAudioConfig();
         }
-    
-        // ─────────────────────────────────────────────
-        //  Inspector
-        // ─────────────────────────────────────────────
-    
         [Header("Configuración")]
         [Tooltip("Asset SO con la lista de muebles. El mismo que usa SalaPanel en el menú principal.")]
         [SerializeField] private FurniturePlacerConfigSO config;
@@ -91,15 +73,8 @@ namespace Vortices
         private List<FurniturePlacement> furniturePlacements =>
             config != null ? config.furniturePlacements : null;
 
-    
-        // ─────────────────────────────────────────────
+       
         //  API pública — cálculo de objetos
-        // ─────────────────────────────────────────────
- 
-        /// <summary>
-        /// Calcula cuántos objetos de cada tipo se instanciarían para un número de salas dado.
-        /// Devuelve un diccionario: nombre del prefab → cantidad total.
-        /// </summary>
         public Dictionary<string, int> CalculateObjectCounts(int roomCount)
         {
             Dictionary<string, int> counts = new Dictionary<string, int>();
@@ -122,10 +97,6 @@ namespace Vortices
             }
             return counts;
         }
- 
-        /// <summary>
-        /// Calcula el total de objetos para un número de salas dado.
-        /// </summary>
         public int CalculateTotalObjects(int roomCount)
         {
             int total = 0;
@@ -134,18 +105,8 @@ namespace Vortices
             return total;
         }
  
-        // ─────────────────────────────────────────────
+        
         //  API pública (llamada por CorridorRoomsGenerator)
-        // ─────────────────────────────────────────────
-    
-        /// <summary>
-        /// Instancia y posiciona los muebles correspondientes a la sala indicada.
-        /// </summary>
-        /// <param name="roomRoot">Transform raíz de la sala recién construida.</param>
-        /// <param name="roomIndex">Número de sala (1-based).</param>
-        /// <param name="side">Lado del corredor: 1 = derecha, -1 = izquierda.</param>
-        /// <param name="roomCenterX">Centro X de la sala en coordenadas del mundo.</param>
-        /// <param name="roomCenterZ">Centro Z de la sala en coordenadas del mundo.</param>
         public void PlaceInRoom(Transform roomRoot, int roomIndex, int side, float roomCenterX, float roomCenterZ)
         {
             if (furniturePlacements == null || furniturePlacements.Count == 0)
@@ -201,12 +162,7 @@ namespace Vortices
                 SnapInstanceOnTop(instance.transform, target.transform, placement.topOffset);
             }
         }
-    
-        // ─────────────────────────────────────────────
-        //  Lógica interna
-        // ─────────────────────────────────────────────
-    
-        private GameObject PlaceFurnitureInstance(
+          private GameObject PlaceFurnitureInstance(
             FurniturePlacement placement,
             Transform furnitureRoot,
             int roomIndex,

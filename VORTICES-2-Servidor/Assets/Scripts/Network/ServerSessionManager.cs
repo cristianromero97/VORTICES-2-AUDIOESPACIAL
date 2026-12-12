@@ -21,7 +21,7 @@ public class ServerSessionManager : NetworkBehaviour
     [SerializeField]
     public GameObject SalaNetworkHandlerPrefab;
 
-    // AÑADIDO: Prefab del ChatCanvas para spawnearlo en sesiones Sala online
+    // Prefab del ChatCanvas para spawnearlo en sesiones Sala online
     [SerializeField]
     public GameObject ChatCanvasPrefab;
 
@@ -56,11 +56,7 @@ public class ServerSessionManager : NetworkBehaviour
         StartCoroutine(MonitorClientConnections());
     }
 
-    // Contador de ciclos consecutivos sin clientes autenticados.
-    // Grace period amplio (5 min) para cubrir:
-    //   - Carga de bundle de escena (puede tardar 10-60 s)
-    //   - KCP timeout transitorio durante el cambio de escena
-    //   - El joining client tarda en abrir y conectar
+    // Contador de ciclos sin clientes autenticados
     private int noAuthClientCycles = 0;
     private const int NoAuthCyclesBeforeClear = 60; // 60 × 5 s = 5 min de gracia
 
@@ -113,9 +109,7 @@ public class ServerSessionManager : NetworkBehaviour
 
     private void HandleSonidosSync(NetworkConnectionToClient conn, SonidosSyncMessage msg)
     {
-        // Retransmitir a todos los clientes EXCEPTO el emisor.
-        // El emisor ya ejecutó la acción localmente (SonidosPanel.OnEmitirClicked).
-        // Si también recibiera el relay de vuelta escucharía el audio dos veces.
+        // Retransmitir el mensaje a todos los demás clientes conectados
         int relayed = 0;
         foreach (NetworkConnection c in NetworkServer.connections.Values)
         {
@@ -134,19 +128,12 @@ public class ServerSessionManager : NetworkBehaviour
 
     private void HandleCreateSessionMessage(NetworkConnectionToClient conn, CreateSessionMessage msg)
     {
-        // Envolvemos TODO en try-catch: una excepción no atrapada hace que Mirror desconecte
-        // al examinador (connId=0), lo que luego dispara MonitorClientConnections → borra la sesión.
+        // Manejar la creación de una nueva sesión
         try
         {
             Debug.Log($"[Servidor] HandleCreateSessionMessage RECIBIDO — session='{msg.sessionName}', env='{msg.environmentName}', connId={conn.connectionId}");
 
-            // Limpiar TODAS las sesiones previas al crear una nueva.
-            // Razones:
-            //   1. Sesiones huérfanas del grace period (mismo o distinto nombre) interferirían con
-            //      el joining client: activeSessions.Values.First() devolvería la vieja en vez de la nueva.
-            //   2. Un CreateSession nuevo indica que el examinador reinició la sesión desde cero.
-            // También destruir handlers de entornos anteriores (ej: MuseumBaseNetworkHandler de una
-            // sesión Museum anterior cuando ahora se crea Sala, y viceversa).
+            // Limpiar sesiones previas y destruir handlers si ya hay sesiones activas
             if (activeSessions.Count > 0)
             {
                 Debug.LogWarning($"[Servidor] CreateSession '{msg.sessionName}': limpiando {activeSessions.Count} sesión(es) previa(s) y sus handlers.");
@@ -282,17 +269,17 @@ public class ServerSessionManager : NetworkBehaviour
                     Debug.LogWarning("[Servidor] SalaNetworkHandlerPrefab no asignado en ServerSessionManager. Sin tracking de posición de jugadores.");
                 }
 
-                // AÑADIDO: Spawnear ChatCanvas para chat de texto en Sala online
+                // Spawnear ChatCanvas para chat de texto en Sala online
                 if (ChatCanvasPrefab != null)
                 {
-                    Debug.Log("[Servidor] AÑADIDO: Spawneando ChatCanvas para sesión Sala online.");
+                    Debug.Log("[Servidor] Spawneando ChatCanvas para sesión Sala online.");
                     GameObject chatCanvas = Instantiate(ChatCanvasPrefab);
                     NetworkServer.Spawn(chatCanvas);
-                    Debug.Log($"[Servidor] AÑADIDO: ChatCanvas spawneado con Net ID: {chatCanvas.GetComponent<NetworkIdentity>().netId}");
+                    Debug.Log($"[Servidor] ChatCanvas spawneado con Net ID: {chatCanvas.GetComponent<NetworkIdentity>().netId}");
                 }
                 else
                 {
-                    Debug.LogWarning("[Servidor] AÑADIDO: ChatCanvasPrefab no asignado. Chat no disponible en Sala.");
+                    Debug.LogWarning("[Servidor] ChatCanvasPrefab no asignado. Chat no disponible en Sala.");
                 }
             }
             else
@@ -302,9 +289,7 @@ public class ServerSessionManager : NetworkBehaviour
         }
         catch (System.Exception ex)
         {
-            // Capturar la excepción para que Mirror NO desconecte al examinador.
-            // Sin este catch, Mirror desconecta connId → MonitorClientConnections borra la sesión
-            // → el cliente que se une llega y no encuentra nada.
+            // Capturar cualquier excepción para evitar que Mirror desconecte al examinador (connId=0)
             Debug.LogError($"[Servidor] EXCEPCIÓN en HandleCreateSessionMessage — {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
         }
     }
@@ -396,9 +381,7 @@ public class ServerSessionManager : NetworkBehaviour
 
     public void HandleAllClientsDisconnected()
     {
-        // Siempre destruir los handlers (el bug anterior era que solo se destruían
-        // si activeSessions.Count > 0 — dejando handlers huérfanos si la sesión
-        // ya había sido limpiada pero el handler no).
+        // Limpiar todas las sesiones activas
         bool hadSessions = activeSessions.Count > 0;
         if (hadSessions)
         {
@@ -437,10 +420,7 @@ public class ServerSessionManager : NetworkBehaviour
         }
     }
 
-    /// <summary>
-    /// Devuelve el nombre del entorno de la primera sesión activa, o "" si no hay sesiones.
-    /// Usado por CustomNetworkManager para decidir si spawnear el playerPrefab en OnServerAddPlayer.
-    /// </summary>
+    // Método para obtener el nombre del entorno de la primera sesión activa
     public string GetFirstSessionEnvironment()
     {
         foreach (var kv in activeSessions)

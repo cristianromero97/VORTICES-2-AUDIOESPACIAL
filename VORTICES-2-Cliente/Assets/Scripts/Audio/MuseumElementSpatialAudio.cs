@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using UnityEngine;
 using Vuplex.WebView;
 
-//This script applies spatial audio to gallery objects, and deletes or comments to revert to the previous version.
 namespace Vortices
 {
     public class MuseumElementSpatialAudio : MonoBehaviour

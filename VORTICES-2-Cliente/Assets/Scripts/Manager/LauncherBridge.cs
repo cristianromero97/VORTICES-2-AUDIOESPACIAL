@@ -6,27 +6,15 @@ using UnityEngine;
 
 namespace Vortices
 {
-    /// <summary>
-    /// Lee parameters.json escrito por el Interaction Launcher.
-    /// - Si targetEnvironment == "Sala": popula todo y lanza la sesión automáticamente.
-    /// - Si targetEnvironment == "": solo inyecta la config de audio en SessionManager
-    ///   y deja que el usuario navegue el menú VR normalmente.
-    /// Si el archivo no existe, no hace nada y el flujo normal continúa.
-    /// </summary>
+    
     public class LauncherBridge : MonoBehaviour
     {
-        // Flag estática: evita que LauncherBridge vuelva a correr cuando
-        // el usuario finaliza la sesión y regresa al Main Menu.
-        // Se resetea solo al reiniciar la aplicación (nuevo lanzamiento desde el Launcher).
         private static bool hasAutoLaunched = false;
 
         private IEnumerator Start()
         {
-            // Si ya se hizo un auto-launch en esta ejecución, no interferir con
-            // el flujo normal de retorno al Main Menu.
             if (hasAutoLaunched) yield break;
 
-            // Esperar un frame para que SessionManager.Start() termine y asigne su instancia
             yield return null;
 
             string configPath = Path.Combine(
@@ -51,7 +39,7 @@ namespace Vortices
 
             if (config == null)
             {
-                Debug.LogWarning("[LauncherBridge] parameters.json inválido — flujo normal.");
+                Debug.LogWarning("[LauncherBridge] parameters.json inválido. Pasando a flujo normal.");
                 yield break;
             }
 
@@ -66,7 +54,7 @@ namespace Vortices
             {
                 if (string.IsNullOrEmpty(config.sessionName))
                 {
-                    Debug.LogWarning("[LauncherBridge] targetEnvironment=Sala pero sessionName vacío — flujo normal.");
+                    Debug.LogWarning("[LauncherBridge] targetEnvironment=Sala pero sessionName vacío. Pasando a flujo normal.");
                     yield break;
                 }
 
@@ -85,14 +73,10 @@ namespace Vortices
             {
                 if (string.IsNullOrEmpty(config.sessionName))
                 {
-                    Debug.LogWarning($"[LauncherBridge] targetEnvironment={config.targetEnvironment} pero sessionName vacío — flujo normal.");
+                    Debug.LogWarning($"[LauncherBridge] targetEnvironment={config.targetEnvironment} pero sessionName vacío. Pasando a flujo normal.");
                     yield break;
                 }
-
-                // REVISAR Y BORRAR — detección antigua: solo miraba audioPaths, ignoraba elementPaths
-                // bool isJoinMode = config.isOnlineSession && (config.audioPaths == null || config.audioPaths.Count == 0);
-
-                // (fix añadido) JOIN = online sin audio Y sin elementos; examinador Museum puede no tener audio pero sí elementos
+                // Si es JOIN, no hay audio ni elementos, solo se pasa el nombre de la sesión y el IP del servidor.
                 bool isJoinMode = config.isOnlineSession
                     && (config.audioPaths  == null || config.audioPaths.Count  == 0)
                     && (config.elementPaths == null || config.elementPaths.Count == 0);
@@ -123,7 +107,7 @@ namespace Vortices
             sm.isOnlineSession = config.isOnlineSession;
 
             // SceneTransitionManager necesita que AddonsController.currentEnvironmentObject
-            // esté seteado — sin esto la escena no carga (sceneName queda vacío).
+            // Este se pobla, sin esto la escena no carga y el nombre de la escena queda vació.
             AddonsController addons = AddonsController.instance;
             if (addons != null)
             {
@@ -148,8 +132,8 @@ namespace Vortices
                 }
                 if (!found)
                 {
-                    // Sala Environment está compilada en el build (Build Settings) pero no fue
-                    // registrada en environmentObjects. La creamos como built-in aquí.
+                    // Sala Environment está compilada en el build (Build Settings) pero no se registro correctamente.
+                    // Se reanuada la creación mediante un buit-in.
                     EnvironmentObject salaEnv = new EnvironmentObject();
                     salaEnv.environmentName = "Sala Environment";
                     salaEnv.isBuiltIn       = true;
@@ -169,7 +153,7 @@ namespace Vortices
                 ? new List<string>(config.audioPaths)
                 : new List<string>();
 
-            // audioPaths es lo que usa AssignUserAudioCoroutine para cargar los clips
+            // Carga de los clips de audio
             sm.audioPaths = config.audioPaths != null
                 ? new List<string>(config.audioPaths)
                 : new List<string>();
@@ -243,9 +227,6 @@ namespace Vortices
             AddonsController addons = AddonsController.instance;
             if (addons != null)
             {
-                // FIX: en auto-launch nunca se pasa por SessionController.LoadEnvironments(),
-                // así que environmentObjects está vacío. Cargamos los addons aquí igual que
-                // hace HandleActiveSessionResponse para el cliente que se une.
                 if (addons.environmentObjects == null || addons.environmentObjects.Count == 0)
                     addons.LoadAddonObjects();
 
@@ -270,7 +251,7 @@ namespace Vortices
                     {
                         if (addon.addonType == "Environment" && addon.addonName == envFull)
                         {
-                            Debug.Log($"[LauncherBridge] Addon '{addon.addonName}' desactivado → habilitando para auto-launch.");
+                            Debug.Log($"[LauncherBridge] Addon '{addon.addonName}' desactivado. Habilitando para auto-launch.");
                             addon.enabled = true;
                             break;
                         }
@@ -354,7 +335,7 @@ namespace Vortices
             AddonsController addons = AddonsController.instance;
             if (addons != null)
             {
-                // FIX: mismo problema que ApplyMuseumConfig — environmentObjects vacío en auto-launch.
+                // Si el addon estaba desactivado en addons.json, forzarlo y recargar.
                 if (addons.environmentObjects == null || addons.environmentObjects.Count == 0)
                     addons.LoadAddonObjects();
 
@@ -378,7 +359,7 @@ namespace Vortices
                     {
                         if (addon.addonType == "Environment" && addon.addonName == envFull)
                         {
-                            Debug.Log($"[LauncherBridge] Addon '{addon.addonName}' desactivado → habilitando para JOIN auto-launch.");
+                            Debug.Log($"[LauncherBridge] Addon '{addon.addonName}' desactivado: Habilitando para JOIN auto-launch.");
                             addon.enabled = true;
                             break;
                         }
@@ -408,7 +389,7 @@ namespace Vortices
 
         private void ApplyJoinSessionConfig(SessionManager sm, LauncherSessionConfig config)
         {
-            // AÑADIDO: Setear datos mínimos necesarios para JOIN
+            // Setear datos mínimos necesarios para JOIN
             sm.sessionName     = config.sessionName;
             sm.userId          = config.userId;
             sm.environmentName = "Sala";
@@ -424,7 +405,7 @@ namespace Vortices
 
             Debug.Log($"[LauncherBridge]: Configuración JOIN aplicada (sessionName='{config.sessionName}', userId={config.userId}, online=true, serverIp={config.serverIpAddress}, proximityVoice={config.proximityVoice}).");
 
-            // AÑADIDO: Asegurar que AddonsController esté listo (mismo proceso que en ApplySalaConfig)
+            // Asegurar que AddonsController esté listo (mismo proceso que en ApplySalaConfig)
             AddonsController addons = AddonsController.instance;
             if (addons != null)
             {
@@ -437,7 +418,7 @@ namespace Vortices
                         {
                             addons.currentEnvironmentObject = envObj;
                             found = true;
-                            Debug.Log("[LauncherBridge] AÑADIDO: currentEnvironmentObject seteado a 'Sala Environment' (JOIN mode).");
+                            Debug.Log("[LauncherBridge] currentEnvironmentObject seteado a 'Sala Environment' (JOIN mode).");
                             break;
                         }
                     }
@@ -448,17 +429,17 @@ namespace Vortices
                     salaEnv.environmentName = "Sala Environment";
                     salaEnv.isBuiltIn       = true;
                     addons.currentEnvironmentObject = salaEnv;
-                    Debug.Log("[LauncherBridge] AÑADIDO: EnvironmentObject built-in creado para 'Sala Environment' (JOIN mode).");
+                    Debug.Log("[LauncherBridge] EnvironmentObject built-in creado para 'Sala Environment' (JOIN mode).");
                 }
             }
 
-            // AÑADIDO: Llamar JoinSession en lugar de LaunchSession
-            Debug.Log("[LauncherBridge] AÑADIDO: Llamando sm.JoinSession() para unirse a sesión existente.");
+            // Llamar JoinSession en lugar de LaunchSession
+            Debug.Log("[LauncherBridge] Llamando sm.JoinSession() para unirse a sesión existente.");
             sm.JoinSession(config.serverIpAddress);
         }
     }
 
-    // ─── Estructura del parameters.json ───────────────────────────────────────
+    // Estructura del parameters.json 
 
     [Serializable]
     public class LauncherSessionConfig

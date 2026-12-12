@@ -108,7 +108,7 @@ public class MuseumBaseNetworkHandler : NetworkBehaviour
     {
         Debug.Log("[Cliente] Esperando a que MuseumBase cargue...");
 
-        // — Bucle 1: esperar MuseumBase (timeout 60 s para no correr indefinidamente) —
+        // Bucle 1: esperar MuseumBase (timeout 60 s para no correr indefinidamente) 
         MuseumBase localMuseumBase = null;
         float timeout = 60f;
         while (localMuseumBase == null && timeout > 0f)
@@ -126,8 +126,8 @@ public class MuseumBaseNetworkHandler : NetworkBehaviour
 
         Debug.Log("[Cliente] MuseumBase encontrado. Sincronización lista.");
 
-        // — Bucle 2: esperar ChatCanvas(Clone) (timeout 30 s) —
-        // Resources.FindObjectsOfTypeAll es MUY caro; se limita a 30 s máximo.
+        // Bucle 2: esperar ChatCanvas(Clone) (timeout 30 s) 
+        // Resources.FindObjectsOfTypeAll; se limita a 30 s máximo.
         Debug.Log("[Cliente] Buscando ChatCanvas(Clone)...");
 
         GameObject chatCanvas = null;

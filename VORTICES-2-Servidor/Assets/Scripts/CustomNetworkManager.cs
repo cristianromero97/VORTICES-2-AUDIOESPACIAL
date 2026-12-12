@@ -93,8 +93,4 @@ public class CustomNetworkManager : NetworkManager
             Debug.LogError("[ChatCanvas] No se encontró el ChatCanvas en el servidor.");
     }
 
-
-
-
-
 }

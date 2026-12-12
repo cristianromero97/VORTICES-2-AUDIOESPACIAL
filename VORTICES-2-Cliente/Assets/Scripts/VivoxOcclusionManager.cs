@@ -1,16 +1,6 @@
 using UnityEngine;
 using Unity.Services.Vivox;
 
-/// <summary>
-/// Aplica oclusión de audio de voz Vivox mediante raycasts.
-/// Cuando hay geometría entre el jugador local y un jugador remoto,
-/// reduce el volumen local de ese participante en el canal posicional.
-/// Se instancia desde SessionManager al unirse al canal posicional.
-///
-/// SETUP: crear un Layer llamado "AudioOccluder" en Unity (Edit → Project Settings → Tags and Layers)
-/// y asignarlo a los objetos que deben ocluir audio (paredes, divisores, etc.).
-/// Mesas, sillas y props pequeños NO deben tener ese layer — no ocluirán.
-/// </summary>
 public class VivoxOcclusionManager : MonoBehaviour
 {
     private const float CheckInterval = 0.3f;
@@ -29,7 +19,7 @@ public class VivoxOcclusionManager : MonoBehaviour
 
         if (_occluderMask == 0)
             Debug.LogWarning("[VivoxOcclusion] Layer 'AudioOccluder' no encontrado. " +
-                "Créalo en Edit → Project Settings → Tags and Layers y asígnalo a las paredes.");
+                "Créalo en Edit: Project Settings: Tags and Layers y asígnalo a los objetos..");
     }
 
     private void Update()
@@ -82,7 +72,6 @@ public class VivoxOcclusionManager : MonoBehaviour
         if (_occluderMask == 0) return false; // layer no configurado → sin oclusión
         Vector3 dir = to - from;
         float dist = dir.magnitude;
-        // Solo pega contra objetos en el layer AudioOccluder — mesas y props no ocluyen
         return Physics.Raycast(from, dir.normalized, dist - 0.5f,
             _occluderMask, QueryTriggerInteraction.Ignore);
     }

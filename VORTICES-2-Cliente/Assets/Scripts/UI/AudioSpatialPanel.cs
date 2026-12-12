@@ -6,9 +6,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using SimpleFileBrowser;
 
-/// <summary>
-/// Pasos del panel de configuración de audio espacial.
-/// </summary>
+
 enum AudioSpatialId
 {
     BrowsingLocal   = 0,   // Selección de archivos de audio
@@ -19,26 +17,8 @@ enum AudioSpatialId
 
 namespace Vortices
 {
-    /// <summary>
-    /// Panel de configuración de Audio Espacial accesible desde el Main Menu (Options).
-    /// Permite cargar archivos de audio y configurar los parámetros acústicos
-    /// antes de lanzar cualquier entorno (Museum, Circular, etc.).
-    ///
-    /// FLUJO:
-    ///   BrowsingLocal → ImmersionConfig → AudioConfig → vuelve a Options
-    ///
-    /// Step 2 y Step 3 replican exactamente los Steps 4 y 5 de SalaPanel,
-    /// con la única excepción de que no hay AudioManager en la escena del Main Menu,
-    /// por lo que siempre se usan los valores por defecto (DefaultLevelNames, etc.).
-    /// Room Filter tampoco aplica aquí (es específico de Sala Environment).
-    /// </summary>
     public class AudioSpatialPanel : SpawnPanel
     {
-        // ─────────────────────────────────────────────
-        //  Valores por defecto de los 6 niveles
-        //  (igual que SalaPanel / AudioManager.EnsureDefaultLevels)
-        // ─────────────────────────────────────────────
-
         private static readonly string[] DefaultLevelNames = {
             "Nivel 1 · Mono 22050 Hz",
             "Nivel 2 · Mono 32000 Hz",
@@ -53,11 +33,8 @@ namespace Vortices
         private static readonly int[]   DefaultRolloff      = { 1,    1,    0,    0,   2,   2    }; // 0=Logarithmic,1=Linear,2=Custom
         private static readonly bool[]  DefaultSpatialize   = { false,false,false,false,true,true };
 
-        // ─────────────────────────────────────────────
         //  Inspector — Step 2: Immersion Config
-        //  (igual que SalaPanel Step 4)
-        // ─────────────────────────────────────────────
-
+    
         [Header("Step 2 - Immersion Config")]
         [SerializeField] private TMP_Dropdown    configLevelDropdown;
         [SerializeField] private Slider          spatialBlendSlider;
@@ -69,10 +46,7 @@ namespace Vortices
         [SerializeField] private TextMeshProUGUI spreadText;
         [SerializeField] private TextMeshProUGUI dopplerText;
 
-        // ─────────────────────────────────────────────
         //  Inspector — Step 3: Audio Config
-        //  (igual que SalaPanel Step 5, sin Room Filter)
-        // ─────────────────────────────────────────────
 
         [Header("Step 3 - Audio Config")]
         [SerializeField] private Slider          baseVolumeSlider;
@@ -81,16 +55,12 @@ namespace Vortices
         [SerializeField] private TMP_InputField  minDistanceInput;
         [SerializeField] private TMP_InputField  maxDistanceInput;
 
-        // ─────────────────────────────────────────────
         //  Inspector — Navegación
-        // ─────────────────────────────────────────────
 
         [Header("Navigation")]
         [SerializeField] private GameObject optionsPanel;
 
-        // ─────────────────────────────────────────────
         //  Estado interno
-        // ─────────────────────────────────────────────
 
         private int   _configLevel         = 4;
         private float _baseVolume          = 1f;
@@ -101,10 +71,7 @@ namespace Vortices
         private HandKeyboard _handKeyboard;
         private Coroutine    _removeKeyboardCoroutine;
 
-        // ─────────────────────────────────────────────
-        //  Unity lifecycle
-        // ─────────────────────────────────────────────
-
+        //  Ciclo de vida de Unity
         private void OnEnable()
         {
             sessionManager = GameObject.Find("SessionManager")?.GetComponent<SessionManager>();
@@ -155,9 +122,7 @@ namespace Vortices
             _handKeyboard = null;
         }
 
-        // ─────────────────────────────────────────────
-        //  Step 0 — File Browser
-        // ─────────────────────────────────────────────
+        //  Step 0-1 - File Browser
 
         public void OpenFileBrowserLocal()
         {
@@ -210,10 +175,7 @@ namespace Vortices
             uiComponents[(int)AudioSpatialId.FileBrowser]?.GetComponent<FileBrowser>()?.SetAsPersistent(true);
         }
 
-        // ─────────────────────────────────────────────
         //  Step 2 — Immersion Config
-        //  (replica SalaPanel.SetupStep4Defaults, sin AudioManager)
-        // ─────────────────────────────────────────────
 
         private void SetupImmersionDefaults()
         {
@@ -299,10 +261,7 @@ namespace Vortices
             ChangeVisibleComponent((int)AudioSpatialId.AudioConfig);
         }
 
-        // ─────────────────────────────────────────────
         //  Step 3 — Audio Config
-        //  (replica SalaPanel.SetupStep5Defaults, sin Room Filter)
-        // ─────────────────────────────────────────────
 
         private void SetupAudioConfigDefaults()
         {
@@ -369,25 +328,19 @@ namespace Vortices
             sessionManager.emitterMinDistance    = _minDistance;
             sessionManager.emitterMaxDistance    = _maxDistance;
 
-            Debug.Log($"[AudioSpatialPanel] Config guardada: {sessionManager.audioPaths.Count} archivos, " +
-                      $"nivel={_configLevel}, vol={_baseVolume:F2}, minLvl={_emitterMinConfigLevel}, " +
-                      $"dist={_minDistance}–{_maxDistance}");
+            Debug.Log($"[AudioSpatialPanel] Configuración guardada: {sessionManager.audioPaths.Count} archivos, " +
+                      $"Nivel de inmersión: {_configLevel}, Volumen general: {_baseVolume:F2}, Nivel del emisor disponible:{_emitterMinConfigLevel}, " +
+                      $"Distancias de atenuación (distancia mínima y máxima): {_minDistance}–{_maxDistance}.");
 
             // Volver a Options Panel
             gameObject.SetActive(false);
             if (optionsPanel != null) optionsPanel.SetActive(true);
         }
 
-        // ─────────────────────────────────────────────
         //  SpawnPanel — requerido
-        // ─────────────────────────────────────────────
-
         public override void BlockButton(int componentId) { }
 
-        // ─────────────────────────────────────────────
-        //  Helpers
-        // ─────────────────────────────────────────────
-
+        //  Helpers de UI
         private static void FixDropdownForVR(TMP_Dropdown dropdown)
         {
             if (dropdown == null || dropdown.template == null) return;

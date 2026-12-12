@@ -42484,3 +42484,66 @@
 [0809/231048.708:ERROR:service_worker_storage.cc(1904)] Failed to delete the database: Database IO error
 [0809/231245.963:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
 [0809/231323.299:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[0822/181256.815:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[0822/181730.336:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[0822/182331.691:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1007/171905.814:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1007/173815.660:ERROR:ChromiumLogFunctions.h(15)] [WindowsChromiumToPluginBridge] ReadFile failed with error code: 109
+[1007/173906.009:ERROR:ChromiumLogFunctions.h(15)] Didn't receive a heartbeat message from the main process, so it must have died. Terminating the Vuplex WebView Chromium process...
+[1007/173906.134:ERROR:ChromiumLogFunctions.h(15)] [WindowsChromiumToPluginBridge] WriteFile failed with error code: 232
+[1007/205423.915:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1007/205630.141:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1007/205640.057:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1007/205947.875:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1007/210153.433:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1007/210332.827:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1007/210607.320:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1007/210730.091:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1007/210935.772:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1007/212359.174:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1007/214140.728:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1007/214539.355:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1007/221451.397:ERROR:cache_util_win.cc(20)] Unable to move the cache: Acceso denegado. (0x5)
+[1007/221451.399:ERROR:cache_util.cc(146)] Unable to move cache folder C:/Users/Cristian Romero/AppData/LocalLow/DefaultCompany/VORTICES-2-main\Vuplex.WebView\chromium-cache\GPUCache to C:/Users/Cristian Romero/AppData/LocalLow/DefaultCompany/VORTICES-2-main\Vuplex.WebView\chromium-cache\old_GPUCache_000
+[1007/221451.400:ERROR:disk_cache.cc(186)] Unable to create cache
+[1007/221451.400:ERROR:shader_disk_cache.cc(612)] Shader Cache Creation failed: -2
+[1007/221452.244:WARNING:value_store_frontend.cc(47)] Reading mhjfbmdgcfjbbpaeojofohoefgiehjai.alarms from  failed: IO error: .../LOCK: File currently in use. (ChromeMethodBFE: 15::LockFile::2)
+[1007/221453.280:ERROR:service_worker_storage.cc(1904)] Failed to delete the database: Database IO error
+[1007/221650.537:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1007/221658.718:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1007/221921.692:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1007/222029.209:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1027/144809.795:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1114/152943.966:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1114/153745.951:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/154827.422:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/155116.660:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1114/155227.023:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/155305.556:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/155529.949:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1114/155908.770:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1114/160042.848:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/160248.605:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1114/160459.140:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/172258.806:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/173042.921:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/173153.084:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/173436.467:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/173640.343:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/180032.107:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1114/180256.150:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1114/180826.734:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/181149.974:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/181356.219:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/181514.742:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/190550.301:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1114/191012.698:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/192658.422:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1114/192728.412:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/193117.727:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1114/193332.301:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/193736.732:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/194146.338:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1114/204726.982:ERROR:gpu_init.cc(446)] Passthrough is not supported, GL is disabled, ANGLE is 
+[1114/205016.942:WARNING:task_impl.cc(32)] No task runner for threadId 0
+[1127/035754.900:WARNING:task_impl.cc(32)] No task runner for threadId 0

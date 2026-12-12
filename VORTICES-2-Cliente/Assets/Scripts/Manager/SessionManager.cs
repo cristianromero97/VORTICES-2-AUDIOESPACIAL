@@ -168,8 +168,7 @@ namespace Vortices
             minRooms = msg.minRooms > 0 ? msg.minRooms : minRooms;
             maxRooms = msg.maxRooms > 0 ? msg.maxRooms : maxRooms;
             if (msg.configLevel > 0) configLevel = msg.configLevel;
-            // Perfil acústico y emitter (el examiner ya los tiene desde AudioSpatialPanel,
-            // pero los actualizamos desde el mensaje por consistencia)
+            // Perfil acústico y emitter global override 
             if (msg.hasAcousticOverride)
             {
                 hasAcousticOverride = true;
@@ -189,15 +188,12 @@ namespace Vortices
             if (msg.emitterMaxDistance > 0)    emitterMaxDistance    = msg.emitterMaxDistance;
 
             // Tipos de objeto seleccionados por el examinador y semilla de shuffle.
-            // Crítico para que todos los clientes asignen audio a los MISMOS objetos.
             if (msg.selectedObjectTypes != null && msg.selectedObjectTypes.Count > 0)
                 selectedObjectTypes = msg.selectedObjectTypes;
             if (msg.roomSeed != 0)
                 roomSeed = msg.roomSeed;
 
-            // Sala no usa categorías y su flujo nunca llama Initialize() en CategoryController
-            // (sessionName queda null → Path.Combine lanza ArgumentNullException → Mirror desconecta).
-            // Para Museum/Circular sí se actualiza la lista normalmente.
+            // Categorias seleccionadas por el examinador y actualizadas en CategoryController (si no es Sala, que no tiene CategoryController)
             if (environmentName != "Sala" && categoryController != null)
                 categoryController.UpdateCategoriesList(msg.categories ?? new List<string>());
         }
@@ -228,14 +224,13 @@ namespace Vortices
                 lastSelected = EventSystem.current.currentSelectedGameObject;
             }
 
-            // AÑADIDO: Detectar tecla M para mutear/desmutear micrófono
+            // Detectar tecla M para mutear/desmutear micrófono
             if (Input.GetKeyDown(KeyCode.M))
             {
                 ToggleMicrophone();
             }
 
-            // AÑADIDO: Detectar Grip en Oculus Quest 2 para abrir/cerrar chat
-            // (Solo compila si OVRPlugin está disponible)
+            // Detectar Grip en Oculus Quest 2 para abrir/cerrar chat
 #if OVRPLUGIN_ENABLED
             try
             {
@@ -245,7 +240,7 @@ namespace Vortices
                     if (chatManager != null)
                     {
                         chatManager.ToggleChat();
-                        Debug.Log("[SessionManager] AÑADIDO: Grip detectado en VR - toggling chat.");
+                        Debug.Log("[SessionManager] Grip detectado en VR - toggling chat.");
                     }
                 }
             }
@@ -270,7 +265,7 @@ namespace Vortices
 
             if (canvasComponent == null)
             {
-                // Silenciar: el Canvas puede estar mal en escenas de bundle stale.
+                // No Canvas component found on the GameObject
                 return;
             }
  
@@ -307,16 +302,16 @@ namespace Vortices
  
         #region Data Operations
 
-        // AÑADIDO: Variable para rastrear estado de micrófono
+        // Variable para rastrear estado de micrófono
         private bool isMicrophoneMuted = false;
 
-        // AÑADIDO: Entornos con chat habilitado
+        // Entornos con chat habilitado
         // Agregar/quitar entornos aquí para habilitar/deshabilitar chat
         private static readonly List<string> ENVIRONMENTS_WITH_CHAT = new List<string> { "Sala", "Sala Environment" };
         // Para habilitar chat en Museum: ENVIRONMENTS_WITH_CHAT.Add("Museum"); ENVIRONMENTS_WITH_CHAT.Add("Museum Environment");
         // Para habilitar chat en Circular: ENVIRONMENTS_WITH_CHAT.Add("Circular"); ENVIRONMENTS_WITH_CHAT.Add("Circular Environment");
 
-        // AÑADIDO: Limpiar ChatCanvas si el entorno no tiene chat habilitado
+        // Limpiar ChatCanvas si el entorno no tiene chat habilitado
         private void CleanupChatIfNotEnabled()
         {
             if (!ENVIRONMENTS_WITH_CHAT.Contains(environmentName))
@@ -337,12 +332,12 @@ namespace Vortices
             isMicrophoneMuted = VivoxVoiceManager.Instance?.IsMuted ?? false;
         }
 
-        // AÑADIDO: Inicializar Vivox para la sesión actual
+        // Inicializar Vivox para la sesión actual
         private async void InitializeVivoxForSession()
         {
             if (VivoxVoiceManager.Instance == null)
             {
-                Debug.LogError("[SessionManager] AÑADIDO: VivoxVoiceManager no encontrado.");
+                Debug.LogError("[SessionManager] VivoxVoiceManager no encontrado.");
                 return;
             }
 
@@ -355,11 +350,11 @@ namespace Vortices
                 string voiceChannelName = $"{environmentName}_{sessionName}";
                 await VivoxVoiceManager.Instance.JoinChannelAsync(voiceChannelName);
 
-                Debug.Log($"[SessionManager] AÑADIDO: Vivox inicializado - Usuario: {userId}, Canal: {voiceChannelName}");
+                Debug.Log($"[SessionManager] Vivox inicializado - Usuario: {userId}, Canal: {voiceChannelName}");
             }
             catch (System.Exception ex)
             {
-                Debug.LogError($"[SessionManager] AÑADIDO: Error inicializando Vivox - {ex.Message}");
+                Debug.LogError($"[SessionManager] Error inicializando Vivox - {ex.Message}");
             }
         }
 
@@ -374,8 +369,8 @@ namespace Vortices
         public IEnumerator LaunchSessionCoroutine(string sessionName, int userId, string environmentName)
         {
             sessionLaunchRunning = true;
-
-            Debug.Log($"[LaunchSessionCoroutine] INICIO — isOnlineSession={isOnlineSession}, env='{environmentName}', NetworkClient.isConnected={NetworkClient.isConnected}");
+            // Debug para verificar parámetros de entrada y estado de conexión
+            // Debug.Log($"[LaunchSessionCoroutine] Sesión — isOnlineSession={isOnlineSession}, env='{environmentName}', NetworkClient.isConnected={NetworkClient.isConnected}");
 
             GameObject keyboard = GameObject.Find("Keyboard Canvas");
             if (keyboard != null)
@@ -418,8 +413,6 @@ namespace Vortices
                     }
  
                     // Generar semilla de shuffle/posición de audio antes de enviar al servidor.
-                    // El joining client recibirá la misma semilla → mismo shuffle Y mismas posiciones
-                    // de AudioTargetMarkers dinámicos (Museum/Circular usan GetRandomFloorPosition con ella).
                     roomSeed = UnityEngine.Random.Range(1, int.MaxValue);
 
                     SessionData sessionData = new SessionData
@@ -445,8 +438,7 @@ namespace Vortices
                         StartCoroutine(ConnectToVoiceChatCoroutine(userId));
                     }
 
-                    // Si el servidor no confirmó la sesión, NO cargar la escena.
-                    // Esto evita que el examinador entre al entorno sin que el servidor tenga la sesión registrada.
+                    // Esperar confirmación del servidor antes de cargar la escena online
                     if (!sessionCreatedOnServer)
                     {
                         Debug.LogError("[LaunchSessionCoroutine] El servidor no confirmó la sesión. Abortando carga de escena online. " +
@@ -459,34 +451,27 @@ namespace Vortices
                         yield break;
                     }
 
-                    // Convertir el nombre del ambiente ANTES de GoToSceneRoutine y capturarlo
-                    // en una variable LOCAL para que HandleSessionCreatedMessage (que puede llegar
-                    // asíncronamente del servidor) no sobreescriba el valor mientras la coroutine sigue.
+                    // Cambiar nombre de ambiente a la versión "Environment" para que el servidor lo reconozca
                     if (environmentName == "Circular")      environmentName = "Circular Environment";
                     else if (environmentName == "Museum")   environmentName = "Museum Environment";
                     else if (environmentName == "Sala")     environmentName = "Sala Environment";
-                    string targetEnvironment = environmentName; // ← variable local inmune a race condition
+                    string targetEnvironment = environmentName; // variable local inmune a race condition
 
                     yield return StartCoroutine(actualTransitionManager.GoToSceneRoutine());
 
-                    // Un frame para que Start() de los objetos de la escena se ejecute
-                    yield return null;
+                    yield return null; // Frame de espera
 
-                    // COMENTADO: Limpiar ChatCanvas - causa conflicto con EventSystem
+                    // Limpiar ChatCanvas - causa conflicto con EventSystem
                     // CleanupChatIfNotEnabled();
 
-                    // Ready(): permite que el servidor envíe objetos spawneados (SalaNetworkHandler,
-                    // blobs de otros jugadores). Como OnClientConnect ya no auto-llama Ready(),
-                    // esta es la primera vez que se llama → el cliente estará not-ready aquí.
+                    // Llamado del cliente, para verificar si esta listo
                     if (NetworkClient.isConnected && !NetworkClient.ready)
                     {
                         Debug.Log("[LaunchSessionCoroutine] Llamando NetworkClient.Ready().");
                         NetworkClient.Ready();
                     }
-                    // AddPlayer(): crea el blob del examinador en la escena ya cargada (Sala Environment).
-                    // Llamarlo DESPUÉS de Ready() y en la escena correcta evita el bug donde el blob
-                    // se creaba en Main Menu y se destruía al cambiar de escena (Single mode).
-                    yield return null; // un frame para que Ready() se procese en el servidor
+                    // Creación del bob del jugador
+                    yield return null; // un frame para que se procese en el servidor
                     if (NetworkClient.isConnected && NetworkClient.ready && NetworkClient.localPlayer == null)
                     {
                         Debug.Log("[LaunchSessionCoroutine] Llamando NetworkClient.AddPlayer() — creando blob del examinador en la escena actual.");
@@ -503,8 +488,7 @@ namespace Vortices
                             Destroy(allES[i].gameObject);
                     }
 
-                    // Sala Environment online — configurar AudioManager y RoomGeometry
-                    // igual que el path offline para que el examiner vea el layout correcto
+                    // Configurar AudioManager y RoomGeometry para Sala Environment (online)
                     if (targetEnvironment == "Sala Environment")
                     {
                         AudioManager audioManager = GameObject.FindObjectOfType<AudioManager>(true);
@@ -523,7 +507,7 @@ namespace Vortices
                             }
                         }
                         else
-                            Debug.LogWarning("[SessionManager] AudioManager no encontrado en Sala Environment (online examiner).");
+                            Debug.LogWarning("[SessionManager] AudioManager no encontrado en Sala Environment.");
 
                         RoomGeometry roomGeometry = GameObject.FindObjectOfType<RoomGeometry>(true);
                         if (roomGeometry != null)
@@ -532,12 +516,12 @@ namespace Vortices
                             roomGeometry.RegenerateScenario();
                         }
                         else
-                            Debug.LogWarning("[SessionManager] RoomGeometry no encontrado en Sala Environment (online examiner).");
+                            Debug.LogWarning("[SessionManager] RoomGeometry no encontrado en Sala Environment.");
                     }
 
                     yield return new WaitForSeconds(initializeTime);
 
-                    //  AHORA BUSCAMOS TODOS LOS OBJETOS NECESARIOS
+                    //  Busqueda de los objetos necesarios.
                     actualTransitionManager = GameObject.FindObjectOfType<SceneTransitionManager>(true);
                     categoryController = GameObject.FindObjectOfType<CategoryController>(true);
                     elementCategoryController = GameObject.FindObjectOfType<ElementCategoryController>(true);
@@ -545,7 +529,7 @@ namespace Vortices
                     spawnController = GameObject.FindObjectOfType<SpawnController>(true);
                     righthandTools = GameObject.FindObjectOfType<RighthandTools>(true);
 
-                    // Null-check: Sala Environment no tiene ElementCategoryController/LoggingController/SpawnController
+                    // Excepciones en el entorno de Sala.
                     if (elementCategoryController != null) elementCategoryController.Initialize();
                     else Debug.LogWarning("[SessionManager] elementCategoryController no encontrado (normal en Sala Environment).");
                     if (loggingController != null) loggingController.Initialize();
@@ -554,10 +538,7 @@ namespace Vortices
                     else Debug.LogWarning("[SessionManager] spawnController no encontrado (normal en Sala Environment).");
                     inputController.RestartInputs();
 
-                    // Sala online: asignar audio a los markers.
-                    // - Launcher: audioPaths contiene URLs http:// (AudioHttpServer)
-                    // - VR menú:  SalaPanel setea elementPaths (rutas locales), audioPaths queda vacío
-                    //   → usar elementPaths como fallback igual que hace el path offline.
+                    // Asignar audio de usuario a los objetos marcados según el entorno nuevo.
                     if (targetEnvironment == "Sala Environment")
                     {
                         List<string> salaAudio = (audioPaths != null && audioPaths.Count > 0)
@@ -569,8 +550,7 @@ namespace Vortices
                             Debug.LogWarning("[SessionManager] Sin rutas de audio para Sala (online). Verifica que hayas cargado archivos.");
                     }
 
-                    // Museum / Circular online: configurar AudioManager + asignar audio de Options.
-                    // Replica el bloque equivalente del path offline.
+                    // Asignar audio de usuario a los objetos marcados según los entornos heredados
                     else if (targetEnvironment == "Museum Environment" || targetEnvironment == "Circular Environment")
                     {
                         AudioManager audioManager = GameObject.FindObjectOfType<AudioManager>(true);
@@ -586,7 +566,7 @@ namespace Vortices
                         if (audioPaths != null && audioPaths.Count > 0)
                             yield return StartCoroutine(AssignUserAudioCoroutine(audioPaths, roomSeed));
                         else
-                            Debug.LogWarning($"[SessionManager] audioPaths vacío en {targetEnvironment} (online). Carga audios desde Options.");
+                            Debug.LogWarning($"[SessionManager] AudioPaths vacío en {targetEnvironment} (online). Carga audios desde Options.");
                     }
 
                     sessionLaunchRunning = false;
@@ -601,13 +581,12 @@ namespace Vortices
             Debug.Log("Empeze GoTo Offline");
             yield return StartCoroutine(actualTransitionManager.GoToSceneRoutine());
             
-            // Un frame para que la escena termine de activarse (Start() de todos los objetos)
+            // Un frame para que la escena termine de activarse
             yield return null;
 
             Debug.Log("Sali GoTo Offline");
 
-            // Para Sala: configurar y regenerar AHORA, mientras la pantalla aún está negra
-            // (FadeIn acaba de empezar — el jugador no verá el corredor inicial incorrecto)
+            // Configurar AudioManager y RoomGeometry para el entorno de sala (modo offline)
             if (environmentName == "Sala")
             {
                 AudioManager audioManager = GameObject.FindObjectOfType<AudioManager>(true);
@@ -656,15 +635,14 @@ namespace Vortices
             if (spawnController != null) spawnController.Initialize();
             else Debug.LogWarning("[SessionManager] spawnController no encontrado en escena.");
  
-            // Sala: AudioManager y RoomGeometry ya fueron configurados antes del WaitForSeconds.
-            // Solo queda asignar el audio de usuario a los objetos marcados.
+            // Iniciar la asignación de audio de usuario según el entorno y configuración de AudioManager
             if (environmentName == "Sala")
             {
                 yield return StartCoroutine(AssignUserAudioCoroutine());
             }
             else if (environmentName == "Museum" || environmentName == "Circular")
             {
-                // Aplicar configLevel y override acústico del AudioSpatialPanel (Options)
+                // Aplicar configLevel y override acústico del AudioSpatialPanel (Opciones)
                 AudioManager audioManager = GameObject.FindObjectOfType<AudioManager>(true);
                 if (audioManager != null)
                 {
@@ -698,11 +676,7 @@ namespace Vortices
 
             sessionCreatedOnServer = false; // reset antes de enviar
             Debug.Log($"[SessionManager] SendSessionDataToServer: enviando CreateSessionMessage (session='{sessionName}', env='{environmentName}', isOnline={isOnlineSession})...");
-            // Para Sala online: SalaPanel setea elementPaths (rutas locales), audioPaths queda vacío.
-            // Usar elementPaths como fallback SOLO para Sala.
-            // Para Museum/Circular: audioPaths vacío = sin audio (válido). NO usar elementPaths como
-            // fallback porque son image URLs, no rutas de audio → el joining client intentaría
-            // cargarlas como AudioClip y bloquearía JoinSessionRoutine sin motivo.
+            // Normalizar nombre de entorno para determinar si es Sala
             bool _isSalaEnv = environmentName == "Sala" || environmentName == "Sala Environment";
             List<string> audioPathsToSend = (audioPaths != null && audioPaths.Count > 0)
                 ? audioPaths
@@ -715,7 +689,7 @@ namespace Vortices
                 environmentName = environmentName,
                 isOnlineSession = isOnlineSession,
                 displayMode = displayMode,
-                browsingMode = "Online",   // siempre "Online" en el path online — SalaPanel setea "Local" pero eso es solo para el modo offline
+                browsingMode = "Online",   
                 volumetric = volumetric,
                 dimension = dimension,
                 categories = categoryController.GetCategories(),
@@ -740,7 +714,7 @@ namespace Vortices
                 selectedDirections    = selectedDirections  ?? new List<string>()
             });
 
-            // Esperar hasta 5 s a que el servidor confirme la sesión (HandleSessionCreatedMessage pone sessionCreatedOnServer = true)
+            // Esperar hasta 5 s a que el servidor confirme la sesión.
             float waitConfirm = 5f;
             while (!sessionCreatedOnServer && waitConfirm > 0f)
             {
@@ -767,7 +741,7 @@ namespace Vortices
                 NetworkClient.Disconnect();
  
                 // Esperar a que el cliente se desconecte
-                float timeout = 5f; // Tiempo m�ximo para desconectar
+                float timeout = 5f; // Tiempo maximo para desconectar
                 while (NetworkClient.isConnected && timeout > 0f)
                 {
                     timeout -= Time.deltaTime;
@@ -853,7 +827,7 @@ namespace Vortices
             isOnlineSession = false;
             browsingMode = string.Empty;
             sessionDataReceived = false;      // Reset para que JoinSession pueda volver a esperar datos frescos
-            sessionCreatedOnServer = false;   // Reset para que LaunchSession pueda volver a esperar confirmación del servidor
+            sessionCreatedOnServer = false;   // Reset para que LaunchSession pueda volver a esperar la confirmación del servidor
             proximityVoice = false;
             activeVoiceChannelName = null;
             // La positionUpdateCoroutine ya fue detenida en DisconnectFromVivoxCoroutine
@@ -879,7 +853,7 @@ namespace Vortices
                 sessionDataReceived = false;
                 isOnlineSession     = true;
 
-                // Si el cliente Mirror ya está activo (reintento sin reiniciar la app) no relanzarlo.
+                // Si el cliente Mirror ya está activo se reintenta sin apagar los servicios, no relanzarlo.
                 // "Client already started" silencia la solicitud y deja la conexión previa activa.
                 if (!NetworkClient.active)
                 {
@@ -907,7 +881,6 @@ namespace Vortices
             Debug.Log("[DEBUG] Iniciando carga de escena para sesión online...");
 
             // Asegurar que actualTransitionManager esté disponible antes de usarlo
-            // (JoinSession no pasa por LaunchSessionCoroutine, hay que buscarlo aquí)
             if (actualTransitionManager == null)
                 actualTransitionManager = GameObject.Find("TransitionManager")?.GetComponent<SceneTransitionManager>();
 
@@ -929,7 +902,7 @@ namespace Vortices
             // Un frame para que Start() de los objetos de la escena se ejecute
             yield return null;
 
-            // COMENTADO: Limpiar ChatCanvas - causa conflicto con EventSystem
+            // Limpiar ChatCanvas - causa conflicto con EventSystem
             // CleanupChatIfNotEnabled();
 
             // La escena del bundle puede traer su propio EventSystem → quedan 2 → input se congela.
@@ -942,33 +915,22 @@ namespace Vortices
                     Destroy(allEventSystems[i].gameObject);
             }
 
-            // Revelar la escena: si el FadeScreen es hijo del SceneTransitionManager (DontDestroyOnLoad)
-            // persiste entre escenas y quedó negro tras GoToSceneRoutine→FadeOut. Llamar FadeIn aquí.
-            // Si fue destruido al cambiar de escena, el FadeScreen de la nueva escena ya llamó FadeIn
-            // desde su propio Start() — en ese caso fadeScreen es null y no hacemos nada.
+            // Si la escena cargada tiene un FadeScreen persistente (SceneTransitionManager), se llama FadeIn para revelar la escena
             {
                 var ts = SceneTransitionManager.instance;
                 if (ts != null && ts.fadeScreen != null)
                 {
-                    Debug.Log("[JoinSessionRoutine] FadeScreen persistente detectado → llamando FadeIn para revelar la escena.");
+                    Debug.Log("[JoinSessionRoutine] FadeScreen persistente detectado, llamando FadeIn para revelar la escena.");
                     ts.fadeScreen.FadeIn();
                 }
             }
-
-            // Señalizar a Mirror que el cliente está listo en la nueva escena.
-            // LoadSceneMode.Single destruye los objetos spawneados localmente; Ready() hace que el servidor
-            // reenvíe los SpawnMessages para que el cliente los recree en la nueva escena.
-            // IMPORTANTE: si el bundle de escena tardó >60 s en cargarse, la conexión KCP puede haberse
-            // cortado por timeout. En ese caso isConnected es false y el player prefab nunca se re-spawneará
-            // → sin cámara → pantalla negra. La solución principal es la carga ASYNC del bundle (async fix
-            // en GoToSceneRoutine). Este bloque loguea el estado para facilitar diagnóstico.
+            // Esperar un frame para que la escena se estabilice antes de Ready/AddPlayer
             if (NetworkClient.isConnected)
             {
                 Debug.Log("[JoinSessionRoutine] Llamando NetworkClient.Ready() para resincronizar objetos Mirror.");
                 NetworkClient.Ready();
 
-                // AddPlayer(): crea el blob del participante en la escena ya cargada.
-                // Como OnClientConnect ya no auto-llama AddPlayer(), hay que pedirlo aquí.
+                // Solicitud del bob del participante en la escena
                 yield return null; // un frame para que el servidor procese Ready()
                 if (NetworkClient.ready && NetworkClient.localPlayer == null)
                 {
@@ -979,7 +941,7 @@ namespace Vortices
             else
             {
                 Debug.LogError("[JoinSessionRoutine] La conexión Mirror se perdió durante la carga de escena (probable timeout KCP). " +
-                               "El player prefab no será spawneado → la escena puede verse en negro. " +
+                               "El player prefab no será spawneado, la escena puede verse en negro. " +
                                "Revisa que la carga del bundle de escena sea async y que el tiempo total sea <60 s.");
                 // Revelar la escena de todas formas (puede estar negra pero al menos el usuario ve algo)
                 var ts2 = SceneTransitionManager.instance;
@@ -988,8 +950,7 @@ namespace Vortices
                 yield break;
             }
 
-            // Sala Environment — el joining client genera el mismo layout que el examiner
-            // (RoomGeometry es determinista; mismo minRooms = mismo layout)
+            // Generación de los mismos layots y configuración en el entorno de Sala
             if (environmentName == "Sala Environment")
             {
                 AudioManager audioManager = GameObject.FindObjectOfType<AudioManager>(true);
@@ -1016,7 +977,7 @@ namespace Vortices
             Debug.Log("[DEBUG] Esperando tiempo de inicialización...");
             yield return new WaitForSeconds(initializeTime);
 
-            //  AHORA BUSCAMOS TODOS LOS OBJETOS NECESARIOS
+            //  Busqueda de los objetos necesarios
             Debug.Log("[DEBUG] Buscando y configurando controladores en la escena...");
 
             actualTransitionManager = GameObject.FindObjectOfType<SceneTransitionManager>(true);
@@ -1026,7 +987,7 @@ namespace Vortices
             spawnController = GameObject.FindObjectOfType<SpawnController>(true);
             righthandTools = GameObject.FindObjectOfType<RighthandTools>(true);
 
-            // Null-check: Sala Environment no tiene ElementCategoryController/LoggingController/SpawnController
+            // Excepciones en el entorno de Sala
             if (elementCategoryController != null) elementCategoryController.Initialize();
             else Debug.LogWarning("[SessionManager] elementCategoryController no encontrado (normal en Sala Environment).");
             if (loggingController != null) loggingController.Initialize();
@@ -1035,13 +996,10 @@ namespace Vortices
             else Debug.LogWarning("[SessionManager] spawnController no encontrado (normal en Sala Environment).");
             inputController.RestartInputs();
 
-            // Sala online: asignar audio a los markers con la misma semilla que el examinador
-            // (roomSeed se recibió en HandleActiveSessionResponse → mismo shuffle → misma asignación)
+            // Sala en modo online: asignar audio a los markers con la misma semilla que el examinador
             if (environmentName == "Sala Environment" && audioPaths != null && audioPaths.Count > 0)
                 yield return StartCoroutine(AssignUserAudioCoroutine(audioPaths, roomSeed));
-
-            // Museum / Circular online: el joining client también debe escuchar el audio espacial.
-            // audioPaths fue recibido del servidor via HandleActiveSessionResponse (mismo valor que el examiner).
+            // Recibo de la ruta de los archivos de audio para el entorno de Museo y Circular, debe escuchar audio espacial.
             else if ((environmentName == "Museum Environment" || environmentName == "Circular Environment")
                      && audioPaths != null && audioPaths.Count > 0)
             {
@@ -1086,16 +1044,13 @@ namespace Vortices
             }
 
             // Reintentar RequestActiveSessionMessage cada 2 s.
-            // 150 reintentos × 2 s = 300 s (5 min): el examinador puede tardar en configurar
-            // los steps de Sala (selección de salas, archivos de audio, perfiles, etc.)
-            // antes de lanzar la sesión.
             int maxRetries = 150;
             int retryCount = 0;
             while (!sessionDataReceived && NetworkClient.isConnected && retryCount < maxRetries)
             {
                 // Loguear solo cada 5 reintentos (cada 10 s) para no saturar el log
                 if (retryCount % 5 == 0)
-                    Debug.Log($"[SessionManager] RequestActiveSessionMessage — intento {retryCount + 1}/{maxRetries} (esperando sesión activa)...");
+                    Debug.Log($"[SessionManager] RequestActiveSessionMessage - intento {retryCount + 1}/{maxRetries} (esperando sesión activa)...");
                 NetworkClient.Send(new RequestActiveSessionMessage());
                 retryCount++;
                 yield return new WaitForSeconds(2f);
@@ -1157,22 +1112,20 @@ namespace Vortices
             {
                 Debug.Log($"  - {path}");
             }
-            // Null-check: el joining client puede no tener categoryController asignado aún.
-            // Sin él la excepción era silenciosa y sessionDataReceived nunca se seteaba → pantalla negra.
+            // Si no se asigna el controlador de categoria, no se aplica la excepción,  sessionData nunca se configura y la pantalla queda en negro.
             if (categoryController != null)
                 categoryController.Initialize();
             else
                 Debug.LogWarning("[SessionManager] HandleActiveSessionResponse: categoryController es null, se omite Initialize().");
-            //  Asignamos los `elementPaths` al SessionManager
+            //  Asignamos los elementPaths al SessionManager
             elementPaths = new List<string>(msg.sessionData.elementPaths);
-            //  Asignamos los `audioPaths` (pueden ser URLs http:// en modo online)
+            //  Asignamos los audioPaths (pueden ser URLs http:// en modo online)
             audioPaths = new List<string>(msg.sessionData.audioPaths);
-            //  Sala: sincronizar layout (RoomGeometry es determinista con el mismo minRooms)
+            //  Entorno de Sala: sincronizar layout, RoomGeometry es determinista con el mismo atributo en minRooms
             if (msg.sessionData.minRooms > 0) minRooms = msg.sessionData.minRooms;
             if (msg.sessionData.maxRooms > 0) maxRooms = msg.sessionData.maxRooms;
             if (msg.sessionData.roomSeed  > 0) roomSeed = msg.sessionData.roomSeed;
             // Tipos de objeto seleccionados por el examinador (vacío = todos elegibles).
-            // Crítico: AssignUserAudioCoroutine usa este valor para filtrar markers;
             // si no se lee aquí el participante asigna audio a objetos distintos al examinador.
             if (msg.sessionData.selectedObjectTypes != null && msg.sessionData.selectedObjectTypes.Count > 0)
                 selectedObjectTypes = msg.sessionData.selectedObjectTypes;
@@ -1202,8 +1155,7 @@ namespace Vortices
             AddonsController addonsController = AddonsController.instance;
             if (addonsController != null)
             {
-                // El participante que se une puede no haber pasado por Options,
-                // por lo que environmentObjects puede estar vacío. Cargarlo ahora si es necesario.
+                // El participante que se une puede no haber pasado por Options, por ende se carga ahora si es necesario.
                 if (addonsController.environmentObjects == null || addonsController.environmentObjects.Count == 0)
                 {
                     Debug.Log("[SessionManager] environmentObjects vacío — cargando addons automáticamente para joining client.");
@@ -1221,8 +1173,7 @@ namespace Vortices
                     }
                 }
 
-                // Si el addon no se encontró (p.ej. estaba disabled=false en addons.json para el
-                // joining client que nunca pasó por Options), intentar habilitarlo y recargar.
+                // Si el addon no se encontró, intentar habilitarlo y recargar.
                 if (!envFound && addonsController.allAddonsData != null)
                 {
                     foreach (Addon addon in addonsController.allAddonsData)
@@ -1273,9 +1224,7 @@ namespace Vortices
  
         private IEnumerator WaitForSessionDataAndLoadScene()
         {
-            // 300 s (5 min): el examinador puede tardar en configurar los steps de Sala
-            // (selección de salas, archivos de audio, perfiles acústicos, etc.) antes de lanzar.
-            // WaitForConnectionAndJoinSession reintenta RequestActiveSessionMessage cada 2 s mientras tanto.
+            // Esperar hasta 5 min a que el joining client reciba los datos de la sesión activa del servidor.
             float timeout = 300f;
             while (!sessionDataReceived && timeout > 0f)
             {
@@ -1301,13 +1250,7 @@ namespace Vortices
  
  
  
- 
-        /// <param name="paths">Rutas de audio a asignar. Si null, usa elementPaths.</param>
-        /// <param name="shuffleSeed">
-        /// Semilla para el shuffle determinista (System.Random, no afecta UnityEngine.Random).
-        /// -1 = aleatorio (modo offline o Museum/Circular donde no hay cross-client sync).
-        /// En Sala online el examinador genera la semilla y la distribuye a todos los clients.
-        /// </param>
+        // Asignar audio de usuario a los AudioTargetMarkers de la escena (Sala, Museum, Circular)
         private IEnumerator AssignUserAudioCoroutine(List<string> paths = null, int shuffleSeed = -1)
         {
             if (paths == null) paths = elementPaths;
@@ -1318,9 +1261,7 @@ namespace Vortices
                 yield break;
             }
 
-            // Esperar un frame para que Destroy() del escenario anterior se procese
-            // (generateOnStart agrega markers al escenario inicial; RegenerateScenario lo destruye con rename,
-            // pero el Destroy es diferido — sin yield return null, FindObjectsOfType los devuelve igual)
+            // Esperar un frame para que los AudioTargetMarkers de la escena se hayan inicializado (Start() de cada marker)
             yield return null;
 
             AudioTargetMarker[] allMarkers = GameObject.FindObjectsOfType<AudioTargetMarker>(true);
@@ -1330,10 +1271,7 @@ namespace Vortices
             foreach (AudioTargetMarker m in allMarkers)
                 if (m != null && m.gameObject != null) markers.Add(m);
 
-            // Codigo para debug: listar todos los markers encontrados
-            // Crear RNG determinista aquí — se usa tanto para posiciones de markers dinámicos
-            // como para el shuffle posterior. shuffleSeed >= 0 → sesión online con semilla del examinador.
-            // Esto garantiza que examinador y participantes generen los MISMOS markers en las MISMAS posiciones.
+            // Si el examinador eligió un subconjunto de direcciones, filtrar los markers por dirección
             System.Random rng = shuffleSeed >= 0
                 ? new System.Random(shuffleSeed)
                 : new System.Random();
@@ -1395,9 +1333,13 @@ namespace Vortices
 
             // Asignación 1:1 — cada archivo a un objeto diferente, sin repetir
             int assignCount = Mathf.Min(paths.Count, markers.Count);
-            Debug.Log($"[SessionManager] AssignUserAudio: {paths.Count} archivo(s), {markers.Count} objeto(s) elegibles → asignando {assignCount}.");
+            Debug.Log($"[SessionManager] AssignUserAudio: {paths.Count} archivo(s) cargados, {markers.Count} objeto(s) elegibles, asignando un total de {assignCount} archivos al entorno.");
 
             var assignedSounds = new List<(AudioTargetMarker marker, AudioSource src)>();
+            
+            // Flags de entorno para decidir qué debugs mostrar
+            bool isSalaEnv   = environmentName == "Sala"   || environmentName == "Sala Environment";
+            bool isMuseumEnv = environmentName == "Museum" || environmentName == "Museum Environment";
 
             for (int i = 0; i < assignCount; i++)
             {
@@ -1471,8 +1413,14 @@ namespace Vortices
                 marker.furnitureLabel?.MarkAsAudioSource(true);
 
                 assignedSounds.Add((marker, src));
-                Debug.Log($"[SessionManager] AssignUserAudio: Room {marker.roomIndex} ({marker.prefabType}) ← {System.IO.Path.GetFileName(path)}");
-                Debug.Log($"[SessionManager] AudioSource config → pos={marker.transform.position:F1}, vol={src.volume:F2}, spatialBlend={src.spatialBlend:F2}, minDist={src.minDistance}, rolloff={src.rolloffMode}, perfil={(AudioManager.Instance?.GetAcousticProfile(configLevel)?.levelName ?? "FALLBACK")}");
+
+                // Solo en Salas
+                if (isSalaEnv)
+                    Debug.Log($"[SessionManager] AssignUserAudio: Habitación {marker.roomIndex}, Objeto seleccionado: {marker.prefabType}, Archivo asignado: {System.IO.Path.GetFileName(path)}");
+                
+                // Solo en Museo
+                if (isMuseumEnv)
+                Debug.Log($"[SessionManager] {marker.audioFileName}: Posición en el espacio = {marker.transform.position:F1}");
             }
 
             if (markers.Count > assignCount)
@@ -1561,7 +1509,7 @@ namespace Vortices
 
         private IEnumerator ConnectToVoiceChatCoroutine(int userId)
         {
-            // Guard: si Vivox no está inicializado, salir sin crashear
+            // Si Vivox no está inicializado, salir sin crashear
             if (VivoxVoiceManager.Instance == null)
             {
                 Debug.LogWarning("[VoiceChat] VivoxVoiceManager.Instance es NULL — Vivox no disponible, saltando conexión de voz.");
@@ -1572,7 +1520,7 @@ namespace Vortices
             bool loginDone    = false;
 
             // Intentar iniciar sesión en Vivox (con try-catch: LoginAsync puede lanzar internamente
-            // si Unity Services no está inicializado, aunque Instance no sea null)
+            // Si Unity Services no está inicializado, aunque Instance no sea null)
             try
             {
                 VivoxVoiceManager.Instance.LoginAsync(userId.ToString()).ContinueWith(task =>
@@ -1603,17 +1551,15 @@ namespace Vortices
                 yield break;
             }
 
-            // Elegir canal según modo de voz
-            // - Normal (global):     canal de grupo estándar, todos se escuchan igual
-            // - Proximidad (3D):     canal posicional, volumen según distancia al hablante
+            // Ingreso al canal de voz
             bool channelJoinSuccess = false;
             bool channelJoinDone    = false;
 
             if (proximityVoice)
             {
-                // Canal posicional — nombre diferente para no mezclar usuarios en modos distintos
+                // Canal posicional - Nombre diferente para no mezclar usuarios en modos distintos
                 activeVoiceChannelName = "VoRTIcESVoiceChat_Positional";
-                Debug.Log($"[VoiceChat] Modo proximidad activo → uniendo a canal posicional '{activeVoiceChannelName}'.");
+                Debug.Log($"[VoiceChat] Modo proximidad activo: Uniendose al canal posicional '{activeVoiceChannelName}'.");
 
                 try
                 {
@@ -1633,9 +1579,9 @@ namespace Vortices
             }
             else
             {
-                // Canal de grupo estándar (comportamiento original)
+                // Canal de grupo estándar - Comportamiento original del sistema
                 activeVoiceChannelName = "VoRTIcESVoiceChat";
-                Debug.Log($"[VoiceChat] Modo global → uniendo a canal de grupo '{activeVoiceChannelName}'.");
+                Debug.Log($"[VoiceChat] Modo global: Uniendose al canal de grupo '{activeVoiceChannelName}'.");
 
                 try
                 {
@@ -1673,7 +1619,7 @@ namespace Vortices
                 positionUpdateCoroutine = StartCoroutine(UpdateVivoxPositionCoroutine(activeVoiceChannelName));
                 Debug.Log("[VoiceChat] Canal posicional unido. Actualizador de posición 3D iniciado.");
 
-                // QUITAR EN CASO DE VOLVER A LA VERSION ANTERIOR
+                //  Eliminar si no se requiere usar un canal posicional con oclusion
                 var occlusionGO = new GameObject("VivoxOcclusionManager");
                 DontDestroyOnLoad(occlusionGO);
                 var occlusion = occlusionGO.AddComponent<VivoxOcclusionManager>();
@@ -1681,11 +1627,7 @@ namespace Vortices
             }
         }
 
-        /// <summary>
-        /// Envía la posición y orientación de la cámara principal a Vivox cada 0.1 s.
-        /// Vivox usa estos datos para atenuar el volumen de los otros usuarios según distancia.
-        /// Solo activo cuando proximityVoice = true.
-        /// </summary>
+        // Coroutine que actualiza la posición del jugador en Vivox cada 0.1 s (solo si proximityVoice = true)
         private IEnumerator UpdateVivoxPositionCoroutine(string channelName)
         {
             var wait = new WaitForSeconds(0.1f);
@@ -1702,7 +1644,7 @@ namespace Vortices
                 Vector3 fwd = cam.transform.forward;
                 Vector3 up  = cam.transform.up;
 
-                // speakerPos == listenerPos: la "boca" y los "oídos" están en la misma posición (la cabeza del jugador)
+                // Posicionamiento de oído y boca del jugador en la misma posición
                 VivoxVoiceManager.Instance.UpdatePosition3D(channelName, pos, pos, fwd, up);
             }
         }

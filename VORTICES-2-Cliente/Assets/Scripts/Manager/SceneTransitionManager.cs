@@ -41,9 +41,7 @@ namespace Vortices
 
         public IEnumerator GoToSceneRoutine()
         {
-            // Limpiar EventSystems duplicados antes de cambiar de escena.
-            // SimpleFileBrowser (selector de archivos en Options) deja un EventSystem extra
-            // que convive con el del nuevo ambiente → warning infinito + freeze.
+            // Buscar todos los EventSystems en la escena actual
             var allEventSystems = FindObjectsOfType<UnityEngine.EventSystems.EventSystem>();
             if (allEventSystems.Length > 1)
             {
@@ -67,9 +65,7 @@ namespace Vortices
             EnvironmentObject currentEnvironment = AddonsController.instance.currentEnvironmentObject;
             if (!returnToMain)
             {
-                // Usar carga ASYNC del bundle de escena para no bloquear el hilo principal.
-                // La versión síncrona (LoadEnvironmentScene) puede tardar >60 s en hardware lento
-                // y provoca el timeout KCP de Mirror → desconexión del cliente que se une.
+                // Si no se está regresando al menú principal, cargar la escena del ambiente actual
                 if (currentEnvironment == null)
                 {
                     Debug.LogError("[SceneTransitionManager] currentEnvironmentObject es null. No se puede cargar la escena.");

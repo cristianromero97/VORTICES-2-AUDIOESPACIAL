@@ -3,20 +3,10 @@ using System.Collections.Generic;
  
 namespace Vortices
 {
-    /// <summary>
-    /// FurnitureAudioInjector: Única responsabilidad — agregar o configurar un SoundEmitter
-    /// en un GameObject de mueble instanciado, según la sala en la que fue colocado.
-    ///
-    /// Es llamado por <see cref="RoomFurniturePlacer"/> después de instanciar cada prefab.
-    /// No sabe nada de geometría ni de cómo se generan las salas.
-    /// </summary>
     [DisallowMultipleComponent]
     public class FurnitureAudioInjector : MonoBehaviour
     {
-        // ─────────────────────────────────────────────
-        //  Data classes (públicas para que RoomFurniturePlacer las use en el Inspector)
-        // ─────────────────────────────────────────────
-    
+        
         [System.Serializable]
         public class RoomAudioOverride
         {
@@ -63,15 +53,8 @@ namespace Vortices
             public List<RoomAudioOverride> roomAudioOverrides = new List<RoomAudioOverride>();
         }
     
-        // ─────────────────────────────────────────────
+
         //  API pública
-        // ─────────────────────────────────────────────
-    
-        /// <summary>
-        /// Inyecta o configura un SoundEmitter en <paramref name="instance"/> según
-        /// la configuración de audio correspondiente a <paramref name="roomIndex"/>.
-        /// Si no hay override para esa sala, no hace nada.
-        /// </summary>
         public void InjectAudio(GameObject instance, FurnitureAudioConfig audioConfig, int roomIndex)
         {
             if (instance == null || audioConfig == null)
@@ -132,11 +115,8 @@ namespace Vortices
                 AudioManager.Instance.RegisterEmitter(emitter);
             }
         }
-    
-        // ─────────────────────────────────────────────
+        
         //  Lógica interna
-        // ─────────────────────────────────────────────
-    
         private bool TryGetRoomOverride(FurnitureAudioConfig config, int roomIndex, out RoomAudioOverride result)
         {
             result = null;

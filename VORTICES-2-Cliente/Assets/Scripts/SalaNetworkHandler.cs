@@ -2,13 +2,6 @@ using System.Collections;
 using UnityEngine;
 using Mirror;
 
-/// <summary>
-/// Sincroniza las posiciones de los jugadores en Sala Environment.
-/// Spawneado por el servidor al crear una sesión de Sala.
-/// Cada cliente envía su posición (cabeza/cámara VR) al servidor,
-/// que la distribuye a todos para que el prefab de jugador (blob)
-/// se mueva al lugar real de cada participante.
-/// </summary>
 public class SalaNetworkHandler : NetworkBehaviour
 {
     public static SalaNetworkHandler Instance { get; private set; }
@@ -34,12 +27,7 @@ public class SalaNetworkHandler : NetworkBehaviour
         StartCoroutine(WaitForSalaEnvironment());
     }
 
-    // ─── Sincronización de posición de jugadores ───────────────────────────────
-
-    /// <summary>
-    /// Llamado por el cliente local para enviar su posición al servidor.
-    /// El servidor la reenvía a todos los clientes vía RPC.
-    /// </summary>
+    /// Sincronización de posición de jugadores: el cliente local envía su posición al servidor, que la reenvía a todos los clientes vía RPC.
     public void SendLocalPlayerPosition(int connId, Vector3 position, Quaternion rotation)
     {
         if (isServer)
@@ -64,10 +52,6 @@ public class SalaNetworkHandler : NetworkBehaviour
             Debug.LogWarning($"[SalaNetworkHandler] Prefab de jugador '{playerName}' no encontrado en escena.");
             return;
         }
-
-        // Saltar el blob del jugador LOCAL: PlayerMovement.Update() ya lo mueve
-        // siguiendo Camera.main cada frame. Si el RPC también lo mueve, los dos
-        // compiten y pueden causar movimiento errático / volar a través del suelo.
         NetworkIdentity ni = player.GetComponent<NetworkIdentity>();
         if (ni != null && ni.isLocalPlayer) return;
 
@@ -75,13 +59,12 @@ public class SalaNetworkHandler : NetworkBehaviour
         player.transform.rotation = rotation;
     }
 
-    // ─── Espera de escena y bucle de broadcasting ──────────────────────────────
-
+    // Espera de escena y bucle de broadcasting
     private IEnumerator WaitForSalaEnvironment()
     {
         Debug.Log("[SalaNetworkHandler] Esperando a que cargue Sala Environment...");
 
-        // Esperar hasta que SessionManager confirme que estamos en Sala (timeout 120 s)
+        // Esperar hasta que SessionManager confirme que estamos en Sala (timeout 120 s).
         Vortices.SessionManager sm = null;
         float timeout = 120f;
         while (timeout > 0f)
@@ -100,7 +83,7 @@ public class SalaNetworkHandler : NetworkBehaviour
             yield break;
         }
 
-        // Esperar hasta encontrar XR Origin en la escena (timeout 60 s)
+        // Esperar hasta encontrar XR Origin en la escena (timeout 60 s).
         GameObject xrOrigin = null;
         timeout = 60f;
         while (xrOrigin == null && timeout > 0f)
@@ -116,10 +99,8 @@ public class SalaNetworkHandler : NetworkBehaviour
             yield break;
         }
 
-        // Esperar a que AddPlayer() haya spawneado el blob local y el SyncVar connId
-        // esté asignado. NetworkClient.connection.connectionId es siempre 0 en el cliente;
-        // el connId real (asignado por el servidor) vive en PlayerConnId.connId del local player.
-        Debug.Log("[SalaNetworkHandler] Esperando blob del jugador local (AddPlayer + SyncVar connId)...");
+        // Esperar a que AddPlayer() haya spawneado el prefab del jugador y el SyncVar connId.
+        Debug.Log("[SalaNetworkHandler] Esperando prefab del jugador local...");
         int myConnId = -1;
         float connTimeout = 30f;
         while (myConnId < 0 && connTimeout > 0f)
@@ -136,18 +117,16 @@ public class SalaNetworkHandler : NetworkBehaviour
 
         if (myConnId < 0)
         {
-            Debug.LogWarning("[SalaNetworkHandler] connId del jugador local no disponible en 30 s. Sin tracking de posición.");
+            Debug.LogWarning("[SalaNetworkHandler] Jugador local no disponible en 30 s. Sin tracking de posición.");
             yield break;
         }
 
-        Debug.Log($"[SalaNetworkHandler] XR Origin encontrado. connId local={myConnId}. Iniciando broadcast de posición.");
+        Debug.Log($"[SalaNetworkHandler] XR Origin encontrado. connId={myConnId}. Iniciando broadcast de posición.");
 
-        // Bucle de envío continuo: se detiene cuando se pierde la conexión
-        // o cuando Unity destruye este objeto (Mirror destroy → coroutine stops)
+        // Bucle de envío continuo: se detiene cuando se pierde la conexión.
         while (NetworkClient.isConnected)
         {
-            // Usar XR Origin (posición al nivel del suelo) para el blob.
-            // Camera.main está a la altura de la cabeza → el blob quedaría flotando.
+            // XR Origin (posición al nivel del suelo) para el prefab del jugador.
             SendLocalPlayerPosition(myConnId, xrOrigin.transform.position, xrOrigin.transform.rotation);
             yield return new WaitForSeconds(PositionUpdateInterval);
         }

@@ -3,12 +3,6 @@ using UnityEngine;
 
 namespace Vortices
 {
-    /// <summary>
-    /// ScriptableObject que actúa como fuente única de verdad para la configuración
-    /// de muebles de la Sala Environment. Al ser un asset independiente, puede ser
-    /// referenciado tanto por RoomFurniturePlacer (escena Sala) como por SalaPanel
-    /// (menú principal), resolviendo el problema de acceso entre escenas.
-    /// </summary>
     [CreateAssetMenu(fileName = "FurniturePlacerConfig", menuName = "Vortices/Furniture Placer Config")]
     public class FurniturePlacerConfigSO : ScriptableObject
     {
@@ -16,10 +10,6 @@ namespace Vortices
         public List<RoomFurniturePlacer.FurniturePlacement> furniturePlacements
             = new List<RoomFurniturePlacer.FurniturePlacement>();
 
-        /// <summary>
-        /// Calcula cuántos objetos de cada tipo se instanciarían para <paramref name="roomCount"/> salas.
-        /// Devuelve un diccionario: nombre del prefab → cantidad total.
-        /// </summary>
         public Dictionary<string, int> CalculateObjectCounts(int roomCount)
         {
             var counts = new Dictionary<string, int>();
@@ -40,10 +30,8 @@ namespace Vortices
             }
             return counts;
         }
-
-        /// <summary>
-        /// Calcula el total de objetos para <paramref name="roomCount"/> salas.
-        /// </summary>
+        
+        // Calculo total de objetos
         public int CalculateTotalObjects(int roomCount)
         {
             int total = 0;

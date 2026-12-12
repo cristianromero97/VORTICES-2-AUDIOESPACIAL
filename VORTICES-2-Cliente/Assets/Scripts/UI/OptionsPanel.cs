@@ -7,16 +7,10 @@ using UnityEngine.UI;
 using TMPro;
 using SimpleFileBrowser;
 
-// ══════════════════════════════════════════════════════════════
-//  ENFOQUE ACTUAL: Options tiene un botón "Audio Espacial" que
-//  navega al AudioSpatialPanel (via MainMenuPanel.ChangeVisibleComponent).
-//  El código comentado abajo fue el intento de integrar todo
-//  directamente en Options — se conserva por si se necesita después.
-// ══════════════════════════════════════════════════════════════
 
 namespace Vortices
 {
-    // ORIGINAL — NO borrar
+    // Enumeración para representar las opciones de límite de frames por segundo (FPS) en la configuración de la aplicación.
     public enum FrameLimit
     {
         noLimit = 0,
@@ -26,10 +20,7 @@ namespace Vortices
 
     public class OptionsPanel : MonoBehaviour
     {
-        // ─────────────────────────────────────────────
-        //  ORIGINAL — campos de configuración de app
-        // ─────────────────────────────────────────────
-
+        //  Variable para almacenar la referencia al mezclador de audio (AudioMixer) utilizado en la configuración de la aplicación.
         public AudioMixer audioMixer;
         Resolution[] resolutions;
         float[] refreshRates;
@@ -37,44 +28,14 @@ namespace Vortices
         public TMP_Dropdown resolutionDropdown;
         public TMP_Dropdown refreshRateDropdown;
         public TMP_Dropdown qualitySettingsDropdown;
-
-        // ─────────────────────────────────────────────
-        //  COMENTADO — integración Audio Espacial directa en Options
-        //  (se dejó en espera; el enfoque actual usa AudioSpatialPanel separado)
-        // ─────────────────────────────────────────────
-
-        /*
-        [Header("Audio Espacial")]
-        [SerializeField] private TextMeshProUGUI selectedFilesLabel;
-        [SerializeField] private TMP_Dropdown    configLevelDropdown;
-        [SerializeField] private Slider          baseVolumeSlider;
-        [SerializeField] private TextMeshProUGUI baseVolumeText;
-        [SerializeField] private TMP_InputField  minDistanceInput;
-        [SerializeField] private TMP_InputField  maxDistanceInput;
-
-        private List<string> _audioPaths = new List<string>();
-        private int   _configLevel = 4;
-        private float _baseVolume  = 1f;
-        private float _minDistance = 1f;
-        private float _maxDistance = 12f;
-
-        private static readonly HashSet<string> AudioExtensions = new HashSet<string>
-            { ".mp3", ".mp4", ".wav", ".ogg", ".m4a" };
-        */
-
-        // ─────────────────────────────────────────────
+        
         //  Unity lifecycle
-        // ─────────────────────────────────────────────
-
         private void Start()
         {
             SetupAppSettings();
         }
 
-        // ─────────────────────────────────────────────
-        //  ORIGINAL — configuración de app
-        // ─────────────────────────────────────────────
-
+        //  Configura las opciones de resolución, calidad y tasa de refresco en la interfaz de usuario.
         private void SetupAppSettings()
         {
             resolutions = Screen.resolutions;
@@ -143,9 +104,7 @@ namespace Vortices
             QualitySettings.SetQualityLevel(qualityIndex);
         }
 
-        // ─────────────────────────────────────────────
-        //  NUEVO — Navegación hacia Audio Espacial
-        // ─────────────────────────────────────────────
+        //  Navegación hacia Audio Espacial
 
         // Referencia al Spatial Audio Panel (hermano en la jerarquía)
         [SerializeField] private GameObject audioSpatialPanel;
@@ -167,20 +126,5 @@ namespace Vortices
             gameObject.SetActive(true);
             if (audioSpatialPanel != null) audioSpatialPanel.SetActive(false);
         }
-
-        // ─────────────────────────────────────────────
-        //  COMENTADO — métodos de Audio Espacial integrado
-        //  (conservado por si se retoma este enfoque)
-        // ─────────────────────────────────────────────
-
-        /*
-        private void SetupAudioEspacialDefaults() { ... }
-        public void OpenFileBrowser() { ... }
-        private void CollectAudioPaths(string[] paths) { ... }
-        private void UpdateSelectedFilesLabel() { ... }
-        public void OnBaseVolumeChanged(float value) { ... }
-        public void SaveAudioEspacialConfig() { ... }
-        private static void FixDropdownForVR(TMP_Dropdown dropdown) { ... }
-        */
     }
 }

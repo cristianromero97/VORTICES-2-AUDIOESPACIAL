@@ -17,26 +17,26 @@ public class NewChatManager : NetworkBehaviour
     public TMP_Text chatDisplay;
     public Button sendButton;
 
-    // AÑADIDO: Singleton estático para asegurar que solo existe una instancia
+    // Singleton estático para asegurar que solo existe una instancia
     private static NewChatManager _instance;
 
     private void Awake()
     {
-        // AÑADIDO: Singleton — si ya existe una instancia, destruir esta ANTES de Start
+        // Singleton, si ya existe una instancia, se destruiye antes de comenzar
         if (_instance != null && _instance != this)
         {
-            Debug.LogWarning("[NewChatManager] AÑADIDO: Ya existe una instancia de ChatCanvas, destruyendo duplicada en Awake.");
+            Debug.LogWarning("[NewChatManager] Ya existe una instancia de ChatCanvas, destruyendo duplicada en Awake.");
             Destroy(gameObject);
             return;
         }
         _instance = this;
-        Debug.Log("[NewChatManager] AÑADIDO: Instancia singleton registrada en Awake.");
+        Debug.Log("[NewChatManager] Instancia singleton registrada en Awake.");
 
-        // AÑADIDO: Chat solo en Sala - destruir en otros entornos
+        // Chat solo en Sala, se destruye en otros entornos
         string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
         if (!sceneName.Contains("Sala"))
         {
-            Debug.Log($"[NewChatManager] AÑADIDO: Chat no habilitado en {sceneName}. Destruyendo.");
+            Debug.Log($"[NewChatManager] Chat no habilitado en {sceneName}. Destruyendo.");
             Destroy(gameObject);
             return;
         }
@@ -45,26 +45,24 @@ public class NewChatManager : NetworkBehaviour
     private void Start()
     {
 
-        // AÑADIDO: Solo desactivar los elementos visuales si no es servidor, NO el Canvas completo
-        // (si desactivamos el Canvas, Update() deja de ejecutarse y F2 no funciona)
         if (scrollRect != null) scrollRect.gameObject.SetActive(false);
         if (chatInputField != null) chatInputField.gameObject.SetActive(false);
         if (chatDisplay != null) chatDisplay.gameObject.SetActive(false);
         if (sendButton != null) sendButton.gameObject.SetActive(false);
 
-        Debug.Log($"[NewChatManager] AÑADIDO: Inicializado en: {gameObject.name}. Es servidor: {isServer}");
+        Debug.Log($"[NewChatManager] Inicializado en: {gameObject.name}. Es servidor: {isServer}");
 
         // Asegurar que el ChatCanvas no se destruya al cambiar de escena
         DontDestroyOnLoad(gameObject);
 
-        // AÑADIDO: Asignar Main Camera al Canvas para que sea interactivo en VR
+        // Asignar Main Camera al Canvas para que sea interactivo en VR
         Canvas canvas = GetComponent<Canvas>();
         if (canvas != null && canvas.renderMode == RenderMode.ScreenSpaceCamera)
         {
             if (Camera.main != null)
             {
                 canvas.worldCamera = Camera.main;
-                Debug.Log("[NewChatManager] AÑADIDO: Main Camera asignada al Canvas inmediatamente.");
+                Debug.Log("[NewChatManager] Asignada Main Camera al Canvas inmediatamente.");
             }
             else
             {
@@ -73,18 +71,18 @@ public class NewChatManager : NetworkBehaviour
             }
         }
 
-        // Vincular el botón de enviar
+        // Vinculación del botón de enviar
         sendButton.onClick.AddListener(OnSendButtonPressed);
 
-        // AÑADIDO: Vincular Enter key en el InputField para enviar
+        // Vinculación del Enter key en el InputField para enviar
         if (chatInputField != null)
         {
             chatInputField.onSubmit.AddListener((_) => OnSendButtonPressed());
-            Debug.Log("[NewChatManager] AÑADIDO: Enter key vinculado al InputField.");
+            Debug.Log("[NewChatManager] Enter key vinculado al InputField.");
         }
     }
 
-    // AÑADIDO: Esperar a que Main Camera esté disponible y asignarlo al Canvas
+    // Esperar a que Main Camera esté disponible y asignarlo al Canvas
     private IEnumerator AssignCameraWhenReady(Canvas canvas)
     {
         int maxAttempts = 30; // 3 segundos máximo
@@ -98,15 +96,15 @@ public class NewChatManager : NetworkBehaviour
         if (Camera.main != null)
         {
             canvas.worldCamera = Camera.main;
-            Debug.Log("[NewChatManager] AÑADIDO: Main Camera asignada al Canvas después de esperar.");
+            Debug.Log("[NewChatManager] Main Camera asignada al Canvas después de esperar.");
         }
         else
         {
-            Debug.LogWarning("[NewChatManager] AÑADIDO: No se pudo encontrar Main Camera después de 3 segundos.");
+            Debug.LogWarning("[NewChatManager] No se pudo encontrar Main Camera después de 3 segundos.");
         }
     }
 
-    // F2 (teclado) abre/cierra el chat — en VR usar botón B (HandController)
+    // Tecla F2 para abrir o cerrar el chat
     private void Update()
     {
         if (Input.GetKeyDown(KeyCode.F2))

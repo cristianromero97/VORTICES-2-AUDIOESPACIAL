@@ -6,11 +6,6 @@ using Mirror;
 
 namespace Vortices
 {
-    /// <summary>
-    /// SonidosPanel: Se adjunta a un GameObject DENTRO del Canvas de un VRPanel existente.
-    /// No crea su propio Canvas — usa el Canvas padre (WorldSpace del VRPanel).
-    /// Llena todo el espacio del Canvas con la lista de audios y botones de emisión.
-    /// </summary>
     public class SonidosPanel : MonoBehaviour
     {
         [Header("Actividad")]
@@ -24,18 +19,14 @@ namespace Vortices
         [Tooltip("Tecla para simular acercamiento al emisor activo (útil sin VR).")]
         [SerializeField] private KeyCode simulateProximityKey = KeyCode.F;
 
-        // ─────────────────────────────────────────────
         //  Estado runtime
-        // ─────────────────────────────────────────────
         private AudioSource       currentSrc;
         private AudioTargetMarker currentMarker;
         private bool              proximityTriggered;
         private bool              initialized;
         private int               _selectedIndex;
 
-        // ─────────────────────────────────────────────
         //  UI runtime
-        // ─────────────────────────────────────────────
         private CanvasGroup   panelGroup;
         private ScrollRect    _sonidosScrollRect;
         private RectTransform _sonidosContentRT;
@@ -48,9 +39,7 @@ namespace Vortices
         private static readonly Color RowNormal   = new Color(0.13f, 0.13f, 0.18f, 0.9f);
         private static readonly Color RowSelected = new Color(0.18f, 0.32f, 0.56f, 0.95f);
 
-        // ─────────────────────────────────────────────
         //  Inner data
-        // ─────────────────────────────────────────────
         private class SoundRow
         {
             public AudioTargetMarker marker;
@@ -60,9 +49,7 @@ namespace Vortices
             public Image             rowImage;
         }
 
-        // ─────────────────────────────────────────────
         //  Unity lifecycle
-        // ─────────────────────────────────────────────
         private void Awake()
         {
             instance = this;
@@ -117,10 +104,7 @@ namespace Vortices
                 TriggerProximity();
         }
 
-        // ─────────────────────────────────────────────
         //  API pública
-        // ─────────────────────────────────────────────
-
         public void Initialize(List<(AudioTargetMarker marker, AudioSource src)> sounds)
         {
             ClearRows();
@@ -182,9 +166,7 @@ namespace Vortices
             Debug.Log("[SonidosPanel] Panel de prueba mostrado. Usa F para simular proximidad.");
         }
 
-        // ─────────────────────────────────────────────
         //  Lógica interna
-        // ─────────────────────────────────────────────
         private void TriggerProximity()
         {
             if (directionPanel != null)
@@ -230,7 +212,7 @@ namespace Vortices
             }
         }
 
-        /// <summary>Recibe el mensaje retransmitido por el servidor y ejecuta la acción localmente.</summary>
+        // Recibe el mensaje retransmitido por el servidor y ejecuta la acción localmente.
         private void OnSonidosSyncReceived(SonidosSyncMessage msg)
         {
             if (msg.audioIndex < 0)
@@ -314,9 +296,7 @@ namespace Vortices
             panelGroup.blocksRaycasts = visible;
         }
 
-        // ─────────────────────────────────────────────
         //  Construcción de UI (sin Canvas propio — usa el Canvas padre del VRPanel)
-        // ─────────────────────────────────────────────
         private void BuildUI()
         {
             // Este GO es hijo del Canvas del VRPanel. Solo necesita CanvasGroup + RectTransform.
@@ -455,9 +435,7 @@ namespace Vortices
             UpdateRowHighlight();
         }
 
-        // ─────────────────────────────────────────────
         //  Helpers UI
-        // ─────────────────────────────────────────────
         private static GameObject MakeRect(string name, Transform parent)
         {
             var go = new GameObject(name, typeof(RectTransform));

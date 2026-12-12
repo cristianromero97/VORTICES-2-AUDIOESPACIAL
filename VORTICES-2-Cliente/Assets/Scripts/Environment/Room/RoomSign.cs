@@ -4,16 +4,14 @@ using TMPro;
 
 namespace Vortices
 {
-    /// <summary>
-    /// Cartel de número de sala colocado sobre el vano de la puerta, orientado hacia el corredor.
-    /// Se instancia desde RoomGeometry al construir cada sala.
-    /// </summary>
+   
+    // Cartel de número de sala colocado sobre el vano de la puerta, orientado hacia el corredor.
     [DisallowMultipleComponent]
     public class RoomSign : MonoBehaviour
     {
         public void Setup(int roomNumber, int side)
         {
-            // Canvas WorldSpace: +Z apunta LEJOS del corredor (mismo convenio que FurnitureLabel)
+            // Canvas WorldSpace: +Z apunta lejos del corredor (mismo convenio que FurnitureLabel)
             // side= 1 (sala derecha): +Z → +X → rotation (0, 90, 0)
             // side=-1 (sala izquierda): +Z → -X → rotation (0,-90, 0)
             transform.localRotation = Quaternion.Euler(0f, side * 90f, 0f);

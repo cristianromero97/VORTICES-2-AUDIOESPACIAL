@@ -7,15 +7,10 @@ using TMPro;
 
 namespace Vortices
 {
-    /// <summary>
-    /// DirectionResponsePanel: Se adjunta a un GO DENTRO del Canvas del VRPanel_Sonidos.
-    /// Flujo: Selección (lista de direcciones) → Confirmar → Completado (Repetir / Finalizar).
-    /// </summary>
+    
     public class DirectionResponsePanel : MonoBehaviour
     {
-        // ─────────────────────────────────────────────
-        //  Estado
-        // ─────────────────────────────────────────────
+        //  Estado del panel: selección, confirmación, completado, resultados
         private enum PanelState { Selecting, ConfirmAnswer, Completed, Results }
 
         private PanelState        _state = PanelState.Selecting;
@@ -25,9 +20,7 @@ namespace Vortices
         private List<string>      _activeDirections;
         private bool              _isVisible;
 
-        // ─────────────────────────────────────────────
-        //  UI refs
-        // ─────────────────────────────────────────────
+        //  Referencia de la UI
         private CanvasGroup       _group;
         private TextMeshProUGUI   _titleText;
 
@@ -57,9 +50,7 @@ namespace Vortices
         private string _resultCorrectDirection;
         private int    _resultRoomIndex;
 
-        // ─────────────────────────────────────────────
         //  Unity lifecycle
-        // ─────────────────────────────────────────────
         private void Awake()
         {
             BuildUI();
@@ -89,9 +80,7 @@ namespace Vortices
             }
         }
 
-        // ─────────────────────────────────────────────
-        //  API pública
-        // ─────────────────────────────────────────────
+        //  API pública 
         public void Show(AudioTargetMarker marker, SonidosPanel returnPanel)
         {
             // Si el panel ya está activo, ignorar — el usuario debe Repetir o Finalizar primero
@@ -116,9 +105,7 @@ namespace Vortices
             SetVisible(true);
         }
 
-        // ─────────────────────────────────────────────
-        //  Máquina de estados
-        // ─────────────────────────────────────────────
+        //  Máquina de estados 
         private void EnterState(PanelState s)
         {
             _state = s;
@@ -144,9 +131,7 @@ namespace Vortices
             }
         }
 
-        // ─────────────────────────────────────────────
         //  Botones de dirección
-        // ─────────────────────────────────────────────
         private void BuildDirectionButtons()
         {
             if (_buttonContainer == null) return;
@@ -198,9 +183,7 @@ namespace Vortices
             }
         }
 
-        // ─────────────────────────────────────────────
-        //  Callbacks
-        // ─────────────────────────────────────────────
+        //  Callbacks 
         private void OnDirectionSelected(string direction)
         {
             _selectedDirection = direction;
@@ -269,9 +252,7 @@ namespace Vortices
             }
         }
 
-        // ─────────────────────────────────────────────
         //  Visibilidad / selección
-        // ─────────────────────────────────────────────
         private static void Select(GameObject go)
         {
             if (EventSystem.current != null)
@@ -288,9 +269,7 @@ namespace Vortices
             if (!visible) Select(null);
         }
 
-        // ─────────────────────────────────────────────
         //  Validación: derecha = sala impar, izquierda = sala par
-        // ─────────────────────────────────────────────
         private static bool IsCorrectAnswer(string direction, int roomIndex)
         {
             bool isRight = direction.Equals("derecha",   System.StringComparison.OrdinalIgnoreCase)
@@ -303,9 +282,7 @@ namespace Vortices
             return false;
         }
 
-        // ─────────────────────────────────────────────
-        //  CSV
-        // ─────────────────────────────────────────────
+        //  Guardado de datos en CSV
         private void LogResponse(string direction)
         {
             string sessionName = SessionManager.instance?.sessionName ?? "unknown";
@@ -339,9 +316,7 @@ namespace Vortices
             }
         }
 
-        // ─────────────────────────────────────────────
         //  Construcción de UI
-        // ─────────────────────────────────────────────
         private void BuildUI()
         {
             _group = GetComponent<CanvasGroup>() ?? gameObject.AddComponent<CanvasGroup>();
@@ -446,7 +421,7 @@ namespace Vortices
             _directionScrollRect.content = _dirContentRT;
             _buttonContainer = dirContent.transform;
 
-            // ── Sección confirmación ──────────────────
+            // Sección confirmación 
             _confirmSection = MakeRect("ConfirmSection", panel.transform);
             AnchorRect(_confirmSection, 0.05f, 0f, 0.95f, 0.73f);
 
@@ -472,7 +447,7 @@ namespace Vortices
             _noBtn.navigation  = new Navigation
                 { mode = Navigation.Mode.Explicit, selectOnLeft  = _yesBtn };
 
-            // ── Sección completado ────────────────────
+            // Sección completado 
             _completedSection = MakeRect("CompletedSection", panel.transform);
             AnchorRect(_completedSection, 0.05f, 0f, 0.95f, 0.73f);
 
@@ -498,7 +473,7 @@ namespace Vortices
             _finalizeBtn.navigation = new Navigation
                 { mode = Navigation.Mode.Explicit, selectOnLeft  = _repeatBtn };
 
-            // ── Sección resultados ────────────────────
+            // Sección resultados 
             _resultsSection = MakeRect("ResultsSection", panel.transform);
             AnchorRect(_resultsSection, 0.05f, 0f, 0.95f, 0.73f);
 
@@ -535,9 +510,7 @@ namespace Vortices
             _resultsSection.SetActive(false);
         }
 
-        // ─────────────────────────────────────────────
         //  Helpers UI
-        // ─────────────────────────────────────────────
         private Button BuildButton(Transform parent, string label, Color bgColor)
         {
             GameObject go = MakeRect("Btn_" + label, parent);

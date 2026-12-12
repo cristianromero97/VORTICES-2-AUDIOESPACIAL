@@ -4,39 +4,12 @@ using UnityEngine.Audio;
  
 namespace Vortices
 {
-     
-    /// <summary>
-    /// AudioManager: Controla los niveles de configuración auditiva según el modelo definido en el
-    /// Prototipo P003 de MOTIONS. Gestiona todos los SoundEmitters registrados en la escena.
-    ///
-    /// NIVELES DE INMERSIÓN AUDITIVA (basados en MOTIONS P003):
-    ///   Nivel 0 — Sin audio (silencio total)
-    ///   Nivel 1 — Mono, 22050 Hz, sin 3D
-    ///   Nivel 2 — Mono, 32000 Hz, sin 3D
-    ///   Nivel 3 — Stereo, 44100 Hz, 3D parcial
-    ///   Nivel 4 — Stereo, 48000 Hz, 3D completo
-    ///   Nivel 5 — Stereo, 88200 Hz, 3D + Doppler + HRTF
-    ///   Nivel 6 — Stereo, 96000 Hz, 3D + Doppler máximo + HRTF
-    ///
-    /// HRTF (Head-Related Transfer Function):
-    ///   Activar spatialize = true en niveles 5 y 6 habilita el Oculus Spatializer,
-    ///   que modela cómo el oído y la cabeza afectan la percepción direccional del sonido.
-    ///   Requiere que el plugin "Oculus Spatializer" esté instalado en el proyecto.
-    ///
-    /// NOTA sobre Mono/Stereo: Unity no permite cambiar el modo Stereo de un AudioClip en
-    /// tiempo de ejecución. Para aprovechar esa configuración, los clips deben importarse
-    /// con el ajuste correcto en sus Import Settings (Force To Mono activado o desactivado).
-    /// </summary>
     public class AudioManager : MonoBehaviour
     {
-        // ─────────────────────────────────────────────
         //  Singleton
-        // ─────────────────────────────────────────────
         public static AudioManager Instance { get; private set; }
      
-        // ─────────────────────────────────────────────
         //  Configuración de un nivel de configuración
-        // ─────────────────────────────────────────────
         [System.Serializable]
         public class AcousticProfile
         {
@@ -70,7 +43,7 @@ namespace Vortices
      
                 [Tooltip("Activa el Oculus Spatializer (HRTF) para percepción direccional precisa.\n" +
                      "Requiere el plugin 'Oculus Spatializer' instalado en el proyecto.\n" +
-                     "Recomendado solo en niveles altos (5–6) por su coste computacional.")]
+                     "Recomendado solo en niveles altos (5-6) por su coste computacional.")]
             public bool spatialize = false;
      
                 [Tooltip("Curva de rolloff personalizada. Solo se usa cuando rolloffMode = Custom.\n" +
@@ -78,10 +51,8 @@ namespace Vortices
                      "Eje Y = volumen (0 = silencio total, 1 = volumen completo).")]
             public AnimationCurve customRolloffCurve = AnimationCurve.EaseInOut(0f, 1f, 1f, 0f);
         }
-     
-        // ─────────────────────────────────────────────
-        //  Inspector
-        // ─────────────────────────────────────────────
+
+        // Configuración de la clase en el inspector
         [Header("Nivel de Configuración Acústica")]
         [Tooltip("Nivel activo al iniciar la escena (0 = sin audio).")]
         [SerializeField, Range(0, 6)]
@@ -107,19 +78,14 @@ namespace Vortices
         [SerializeField, Min(0.01f)] private float oneShotMinDistance = 0.5f;
         [SerializeField, Min(0.01f)] private float oneShotMaxDistance = 12f;
      
-        // ─────────────────────────────────────────────
         //  Estado interno
-        // ─────────────────────────────────────────────
         private readonly List<SoundEmitter> registeredEmitters = new List<SoundEmitter>();
         private int currentLevel = 0;
         private AudioRoomFilter roomFilter;
      
-        /// <summary>Nivel de configuración auditiva actualmente aplicado (0–6).</summary>
+        //Nivel de configuración auditiva actualmente aplicado (0–6)
         public int CurrentConfigLevel => currentLevel;
      
-        // ─────────────────────────────────────────────
-        //  Unity
-        // ─────────────────────────────────────────────
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -146,11 +112,7 @@ namespace Vortices
             SetConfigLevel(initialConfigLevel);
         }
      
-        // ─────────────────────────────────────────────
-        //  API pública
-        // ─────────────────────────────────────────────
-     
-        /// <summary>Cambia el nivel de configuración y lo aplica a todos los emitters registrados.</summary>
+        //  API pública - Cambia el nivel de configuración y aplica a todos los emitters registrados
         public void SetConfigLevel(int level)
         {
             int clamped = NormalizeLevel(level);
@@ -158,11 +120,11 @@ namespace Vortices
      
             currentLevel = clamped;
             ApplyLevel(currentLevel);
-            Debug.Log($"[AudioManager] Nivel → {currentLevel}" +
+            Debug.Log($"[AudioManager] Nivel de inmersión configurado: {currentLevel}" +
                       (currentLevel > 0 ? $" ({acousticProfiles[currentLevel - 1].levelName})" : " (Silencio)"));
         }
      
-        /// <summary>Registra un SoundEmitter. Llamado automáticamente por cada emitter en Start().</summary>
+        // Registra un SoundEmitter. Llamado automáticamente por cada emitter en Start().
         public void RegisterEmitter(SoundEmitter emitter)
         {
             if (emitter == null || registeredEmitters.Contains(emitter)) return;
@@ -171,13 +133,13 @@ namespace Vortices
             ApplyConfigToEmitter(emitter, currentLevel);
         }
      
-        /// <summary>Desregistra un SoundEmitter. Llamado en OnDestroy del emitter.</summary>
+        // Desregistra un SoundEmitter. Llamado en OnDestroy del emitter.
         public void UnregisterEmitter(SoundEmitter emitter)
         {
             registeredEmitters.Remove(emitter);
         }
      
-        /// <summary>Devuelve el primer SoundEmitter registrado con el soundId indicado. Null si no existe.</summary>
+        // Devuelve el primer SoundEmitter registrado con el soundId indicado. Null si no existe.
         public SoundEmitter GetEmitterById(string soundId)
         {
             if (string.IsNullOrWhiteSpace(soundId)) return null;
@@ -191,7 +153,7 @@ namespace Vortices
             return null;
         }
      
-        /// <summary>Devuelve todos los SoundEmitters registrados con el soundId indicado.</summary>
+        // Devuelve todos los SoundEmitters registrados con el soundId indicado.
         public List<SoundEmitter> GetAllEmittersById(string soundId)
         {
             List<SoundEmitter> result = new List<SoundEmitter>();
@@ -206,14 +168,14 @@ namespace Vortices
             return result;
         }
      
-        /// <summary>Desactiva todos los emitters con el soundId indicado.</summary>
+        // Desactiva todos los emitters con el soundId indicado.
         public void DeactivateEmitterById(string soundId)
         {
             foreach (SoundEmitter emitter in GetAllEmittersById(soundId))
                 emitter.Deactivate();
         }
     
-        /// <summary>Devuelve la configuración del nivel indicado (0 devuelve null).</summary>
+        // Devuelve la configuración del nivel indicado (0 devuelve null).
         public AcousticProfile GetAcousticProfile(int level)
         {
             int normalized = NormalizeLevel(level);
@@ -221,7 +183,7 @@ namespace Vortices
             return acousticProfiles[normalized - 1];
         }
 
-        /// <summary>Aplica valores personalizados al perfil del nivel indicado y reaaplica el nivel actual.</summary>
+        // Aplica valores personalizados al perfil del nivel indicado y reaaplica el nivel actual.
         public void ApplyProfileOverride(int level, ProfileOverrideData ovr)
         {
             var profile = GetAcousticProfile(level);
@@ -244,16 +206,11 @@ namespace Vortices
             public bool  spatialize;
         }
      
-        /// <summary>Compatibilidad con MuseumElement.</summary>
+        // Compatibilidad con la clase MuseumElement
         public void PlayObjectSelectedSound(Vector3 position)   => PlayCompatibilityOneShot(objectSelectedClip, position);
-     
-        /// <summary>Compatibilidad con MuseumElement.</summary>
         public void PlayObjectDeselectedSound(Vector3 position) => PlayCompatibilityOneShot(objectDeselectedClip, position);
      
-        // ─────────────────────────────────────────────
-        //  Lógica interna
-        // ─────────────────────────────────────────────
-     
+        // Aplica el nivel de configuración actual a todos los emitters registrados, activando o desactivando según corresponda.
         private void ApplyLevel(int level)
         {
             currentLevel = NormalizeLevel(level);
@@ -294,50 +251,51 @@ namespace Vortices
             return roomFilter.IsRoomEnabled(emitter);
         }
 
-        /// <summary>Habilita todas las salas de una vez. Delega en AudioRoomFilter si está presente.</summary>
+        // Habilita todas las salas de una vez. Delega en AudioRoomFilter si está presente.
         public void EnableAllRooms()
         {
             roomFilter?.EnableAllRooms();
             ApplyLevel(currentLevel);
         }
 
-        /// <summary>Habilita solo las salas indicadas. Delega en AudioRoomFilter si está presente.</summary>
+        // Habilita solo las salas indicadas. Delega en AudioRoomFilter si está presente.
         public void SetEnabledRooms(List<int> roomIds)
         {
             roomFilter?.SetEnabledRooms(roomIds);
             ApplyLevel(currentLevel);
         }
 
-        /// <summary>Activa o desactiva el filtro por sala. Delega en AudioRoomFilter si está presente.</summary>
+        // Activa o desactiva el filtro por sala. Delega en AudioRoomFilter si está presente.
         public void SetRoomFilterEnabled(bool enabled)
         {
             roomFilter?.SetRoomFilterEnabled(enabled);
             ApplyLevel(currentLevel);
         }
 
-        /// <summary>Agrega una sala a la lista de habilitadas en runtime.</summary>
+        // Agrega una sala a la lista de habilitadas en runtime.
         public void EnableRoom(int roomId)
         {
             roomFilter?.EnableRoom(roomId);
             ApplyLevel(currentLevel);
         }
 
-        /// <summary>Quita una sala de la lista de habilitadas en runtime.</summary>
+        // Elimina una sala de la lista de habilitadas en runtime
         public void DisableRoom(int roomId)
         {
             roomFilter?.DisableRoom(roomId);
             ApplyLevel(currentLevel);
         }
      
+        // Busca todos los SoundEmitters en la escena y los registra. Se llama en Start() si autoDiscoverEmitters = true.
         private void DiscoverAndRegisterAll()
         {
             SoundEmitter[] found = FindObjectsOfType<SoundEmitter>(includeInactive: true);
             foreach (SoundEmitter emitter in found)
                 RegisterEmitter(emitter);
-     
-            Debug.Log($"[AudioManager] Emitters descubiertos: {found.Length}");
-        }
-     
+            // Habilitar el Debug por consola para verificar que se descubrieron los emisores.   
+            //Debug.Log($"[AudioManager] Emisores descubiertos: {found.Length}");
+        }      
+        // Reproduce un clip de audio en la posición indicada, usando la configuración del nivel actual.
         private void PlayCompatibilityOneShot(AudioClip clip, Vector3 position)
         {
             if (clip == null || currentLevel <= 0) return;
@@ -366,12 +324,7 @@ namespace Vortices
             Destroy(obj, clip.length + 0.1f);
         }
      
-        /// <summary>
-        /// Popula la lista con los 6 niveles por defecto si está vacía,
-        /// siguiendo el modelo del Prototipo P003 de MOTIONS.
-        /// spread: 0 = muy direccional (ideal niveles altos); 180 = menos direccional.
-        /// spatialize: true activa HRTF en niveles 5 y 6.
-        /// </summary>
+        // Popula la lista de niveles con valores por defecto si está vacía. Se llama en Awake().
         private void EnsureDefaultLevels()
         {
             if (acousticProfiles.Count > 0) return;

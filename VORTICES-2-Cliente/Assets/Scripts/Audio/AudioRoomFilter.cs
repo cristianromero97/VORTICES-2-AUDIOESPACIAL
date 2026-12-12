@@ -3,11 +3,6 @@ using System.Collections.Generic;
 
 namespace Vortices
 {
-    /// <summary>
-    /// AudioRoomFilter: Componente opcional que restringe qué salas suenan en el AudioManager.
-    /// Añadir este componente al mismo GameObject que AudioManager activa el filtro.
-    /// Si el componente no existe, AudioManager trata todas las salas como habilitadas.
-    /// </summary>
     public class AudioRoomFilter : MonoBehaviour
     {
         [Tooltip("Si está activo, solo sonarán emitters cuyos RoomId estén en la lista permitida.")]
@@ -20,10 +15,7 @@ namespace Vortices
         [Tooltip("IDs de sala permitidos cuando el filtro está activo y enableAllRooms = false.")]
         [SerializeField] private List<int> enabledRoomIds = new List<int>();
 
-        // ─────────────────────────────────────────────
         //  Consulta
-        // ─────────────────────────────────────────────
-
         public bool IsRoomEnabled(SoundEmitter emitter)
         {
             if (!filterEmittersByRoomId) return true;
@@ -33,10 +25,7 @@ namespace Vortices
             return id > 0 && enabledRoomIds != null && enabledRoomIds.Contains(id);
         }
 
-        // ─────────────────────────────────────────────
-        //  API — llamada desde AudioManager (delegación)
-        // ─────────────────────────────────────────────
-
+        //  API: Llamada desde AudioManager (delegación)
         public void SetRoomFilterEnabled(bool enabled)
         {
             filterEmittersByRoomId = enabled;

@@ -1,11 +1,6 @@
 using UnityEngine;
 using Mirror;
 
-/// <summary>
-/// Versión servidor de SalaNetworkHandler.
-/// El servidor solo retransmite las posiciones vía Cmd/Rpc.
-/// El tracking y el bucle de envío viven en la versión cliente (OnStartClient).
-/// </summary>
 public class SalaNetworkHandler : NetworkBehaviour
 {
     public static SalaNetworkHandler Instance { get; private set; }
@@ -20,7 +15,7 @@ public class SalaNetworkHandler : NetworkBehaviour
         if (Instance == this) Instance = null;
     }
 
-    // ─── Sincronización de posición de jugadores ───────────────────────────────
+    // Sincronización de posición de jugadores 
 
     [Command(requiresAuthority = false)]
     public void CmdUpdatePlayerPosition(int connId, Vector3 position, Quaternion rotation)
@@ -39,9 +34,7 @@ public class SalaNetworkHandler : NetworkBehaviour
             return;
         }
 
-        // Saltar el blob del jugador LOCAL: PlayerMovement.Update() ya lo mueve
-        // siguiendo Camera.main. Si el RPC también lo mueve, compiten y causan
-        // movimiento errático / volar a través del suelo.
+        // Evitar que el servidor mueva al jugador local, ya que este se mueve por su propio tracking
         NetworkIdentity ni = player.GetComponent<NetworkIdentity>();
         if (ni != null && ni.isLocalPlayer) return;
 

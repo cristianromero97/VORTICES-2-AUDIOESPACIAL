@@ -3,25 +3,11 @@ using System.Collections;
  
 namespace Vortices
 {
-    /// <summary>
-    /// SoundEmitter: Componente de emisión de sonido 3D gestionado por el sistema de configuración acústica.
-    ///
-    /// MODOS DE REPRODUCCIÓN:
-    ///   loop = true  → bucle infinito (comportamiento original).
-    ///   loop = false + playCount = 0 → se reproduce una sola vez.
-    ///   loop = false + playCount > 1 → se reproduce exactamente N veces y luego se detiene.
-    ///
-    /// La configuración (clip, volumen, distancias, sala) siempre viene de
-    /// <see cref="FurnitureAudioInjector"/> a través de <see cref="Configure"/>.
-    /// </summary>
     [RequireComponent(typeof(AudioSource))]
     [DisallowMultipleComponent]
     public class SoundEmitter : MonoBehaviour
     {
-        // ─────────────────────────────────────────────
         //  Tipos de emisor
-        // ─────────────────────────────────────────────
- 
         public enum SoundEmitterType
         {
             Generic,
@@ -32,10 +18,7 @@ namespace Vortices
             NPC          // personajes, voces
         }
  
-        // ─────────────────────────────────────────────
-        //  Inspector — comportamiento de reproducción
-        // ─────────────────────────────────────────────
- 
+        //  Inspector: comportamiento de reproducción
         [Header("Reproducción")]
         [Tooltip("Si está activo, el audio se repite indefinidamente ignorando Play Count.")]
         [SerializeField] private bool loop = true;
@@ -55,10 +38,7 @@ namespace Vortices
         [Tooltip("SpatialBlend mínimo cuando enforceDistanceAttenuation está activo.")]
         [SerializeField, Range(0f, 1f)] private float minimumSpatialBlend = 0.1f;
  
-        // ─────────────────────────────────────────────
-        //  Estado interno — seteado por Configure()
-        // ─────────────────────────────────────────────
- 
+        //  Estado interno: Poblado de la configuración
         private AudioSource      audioSource;
         private bool             isActive;
         private Coroutine        playCountCoroutine;
@@ -72,20 +52,14 @@ namespace Vortices
         private int              roomId            = -1;
         private string           soundId           = "default";
  
-        // ─────────────────────────────────────────────
         //  Propiedades públicas
-        // ─────────────────────────────────────────────
- 
         public SoundEmitterType EmitterType       => emitterType;
         public int              MinConfigLevel => minConfigLevel;
         public bool             IsActive          => isActive;
         public int              RoomId            => roomId;
         public string           SoundId           => soundId;
  
-        // ─────────────────────────────────────────────
-        //  Unity lifecycle
-        // ─────────────────────────────────────────────
- 
+        //  Ciclo de vida de Unity
         private void Awake()
         {
             audioSource = GetComponent<AudioSource>();
@@ -106,10 +80,8 @@ namespace Vortices
             AudioManager.Instance?.UnregisterEmitter(this);
         }
  
-        // ─────────────────────────────────────────────
-        //  API — llamada por AudioManager
-        // ─────────────────────────────────────────────
- 
+    
+        //  API: Llamada por AudioManager
         public void Activate(AudioManager.AcousticProfile config)
         {
             if (audioClip == null) return;
@@ -161,10 +133,7 @@ namespace Vortices
                 audioSource.Stop();
         }
  
-        // ─────────────────────────────────────────────
-        //  API — llamada por FurnitureAudioInjector
-        // ─────────────────────────────────────────────
- 
+        //  API: Llamada por FurnitureAudioInjector 
         public void Configure(
             SoundEmitterType type,
             AudioClip        clip,
@@ -192,18 +161,16 @@ namespace Vortices
                 ApplyDefaultsToAudioSource();
         }
  
-        // ─────────────────────────────────────────────
-        //  API — utilidades en runtime
-        // ─────────────────────────────────────────────
- 
-        /// <summary>Detiene la reproducción y resetea el tiempo al inicio. Usado por SonidosPanel.</summary>
+        //  API: Utilidades en tiempo de ejecución
+
+        // Detiene la reproducción y resetea el tiempo al inicio. Usado por SonidosPanel.
         public void ForceStop()
         {
             Deactivate();
             if (audioSource != null) audioSource.time = 0f;
         }
 
-        /// <summary>Cambia el clip en runtime (ej: cambiar canal de TV).</summary>
+        // Cambia el clip en runtime (ej: cambiar canal de TV).
         public void SetClip(AudioClip newClip, bool restartPlayback = true)
         {
             audioClip        = newClip;
@@ -217,7 +184,7 @@ namespace Vortices
             }
         }
  
-        /// <summary>Cambia el volumen base en runtime.</summary>
+        // Cambia el volumen base en runtime.
         public void SetBaseVolume(float volume)
         {
             baseVolume = Mathf.Clamp01(volume);
@@ -228,10 +195,7 @@ namespace Vortices
                 audioSource.volume = baseVolume * config.globalVolume;
         }
  
-        // ─────────────────────────────────────────────
         //  Corrutina de N reproducciones
-        // ─────────────────────────────────────────────
- 
         private IEnumerator PlayNTimes(int times)
         {
             for (int i = 0; i < times; i++)
@@ -245,8 +209,7 @@ namespace Vortices
                 if (!isActive) yield break;
             }
  
-            // Terminadas las N reproducciones — el emitter queda activo pero en silencio
-            // (el AudioManager lo puede reactivar si sube/baja el nivel de configuración)
+            // Terminadas las N reproducciones, el emisor queda activo pero en silencio
             isActive = false;
             playCountCoroutine = null;
         }
@@ -260,10 +223,8 @@ namespace Vortices
             }
         }
  
-        // ─────────────────────────────────────────────
-        //  Privado
-        // ─────────────────────────────────────────────
- 
+      
+        // Aplica los valores por defecto al AudioSource (clip, loop, volumen, spatialBlend, etc.)
         private void ApplyDefaultsToAudioSource()
         {
             audioSource.clip         = audioClip;
@@ -278,9 +239,7 @@ namespace Vortices
             audioSource.Stop();
         }
  
-        // ─────────────────────────────────────────────
-        //  Gizmos
-        // ─────────────────────────────────────────────
+       //  Gizmos para visualización en el editor
  
 #if UNITY_EDITOR
         private void OnDrawGizmosSelected()

@@ -7,9 +7,6 @@ using UnityEngine.UI;
 using SimpleFileBrowser;
 using Mirror;
  
-/// <summary>
-/// Pasos del flujo de configuración de Sala Environment.
-/// </summary>
 enum SalaId
 {
     RoomConfig      = 0,   // Cantidad de salas y contador de objetos
@@ -24,25 +21,14 @@ enum SalaId
  
 namespace Vortices
 {
-    /// <summary>
-    /// SalaPanel: Panel de configuración del entorno Sala.
-    ///
-    /// FLUJO:
-    ///   RoomConfig → BrowsingLocal → ObjectSelection →
-    ///   ImmersionConfig → AudioConfig → ActivityOne → ActivityTwo → Postload
-    /// </summary>
+   
     public class SalaPanel : SpawnPanel
     {
-        // ─────────────────────────────────────────────
         //  Referencias a sistemas de la escena
-        // ─────────────────────────────────────────────
- 
         private RoomGeometry roomGeometry;
         private AudioManager audioManager;
-        // ─────────────────────────────────────────────
-        //  Estado interno
-        // ─────────────────────────────────────────────
- 
+        
+        //  Estado interno 
         // Step 1
         private int minRooms        = 1;
         private int maxRoomsValue   = 50;
@@ -72,10 +58,7 @@ namespace Vortices
         // Step 6/7 — actividades
         public int activityType { get; set; } = 0;
  
-        // ─────────────────────────────────────────────
-        //  Inspector — Step 1: Room Config
-        // ─────────────────────────────────────────────
- 
+        //  Inspector — Step 1: Room Config 
         [Header("Furniture Config (ScriptableObject)")]
         [Tooltip("Asignar el asset FurniturePlacerConfig para que el contador de objetos funcione en el menu principal.")]
         [SerializeField] private FurniturePlacerConfigSO furniturePlacerConfig;
@@ -85,10 +68,7 @@ namespace Vortices
         [SerializeField] private TMP_InputField maxRoomsInput;
         [SerializeField] private TextMeshProUGUI totalObjectsText;
  
-        // ─────────────────────────────────────────────
-        //  Inspector — Step 3: Object Selection
-        // ─────────────────────────────────────────────
- 
+        //  Inspector — Step 3: Object Selection 
         [Header("Step 3 - Object Selection")]
         [Tooltip("Content del ScrollView donde se generan las filas de objetos.")]
         [SerializeField] private Transform objectListContent;
@@ -96,10 +76,8 @@ namespace Vortices
         [SerializeField] private GameObject objectRowPrefab;
         [SerializeField] private TextMeshProUGUI objectSelectionStatusText;
  
-        // ─────────────────────────────────────────────
         //  Inspector — Step 4: Immersion Config
-        // ─────────────────────────────────────────────
- 
+
         [Header("Step 4 - Immersion Config")]
         [SerializeField] private TMP_Dropdown configLevelDropdown;
         [SerializeField] private Slider       spatialBlendSlider;
@@ -111,10 +89,8 @@ namespace Vortices
         [SerializeField] private TextMeshProUGUI spreadText;
         [SerializeField] private TextMeshProUGUI dopplerText;
  
-        // ─────────────────────────────────────────────
-        //  Inspector — Step 5: Audio Config
-        // ─────────────────────────────────────────────
- 
+        //  Inspector — Step 5: Audio Config 
+
         [Header("Step 5 - Audio Config")]
         [SerializeField] private Slider          baseVolumeSlider;
         [SerializeField] private TextMeshProUGUI baseVolumeText;
@@ -129,21 +105,15 @@ namespace Vortices
         [SerializeField] private Toggle     evenRoomsToggle;
         [SerializeField] private Toggle     oddRoomsToggle;
  
-        // ─────────────────────────────────────────────
         //  Inspector — Step 6: Activity Direction
-        // ─────────────────────────────────────────────
- 
+
         [Header("Step 6 - Activity Direction")]
         [Tooltip("Content del ScrollView donde se generan las filas de dirección.")]
         [SerializeField] private Transform directionListContent;
         [SerializeField] private TextMeshProUGUI directionSelectionStatusText;
         [SerializeField] private GameObject directionRowPrefab;
         [SerializeField] private TMP_InputField newDirectionInput;
- 
-        // ─────────────────────────────────────────────
-        //  Unity
-        // ─────────────────────────────────────────────
- 
+  
         // Teclado VR
         private HandKeyboard _handKeyboard;
         private Coroutine    _removeKeyboardCoroutine;
@@ -234,14 +204,7 @@ namespace Vortices
             field.onDeselect.RemoveAllListeners();
         }
  
-        // ─────────────────────────────────────────────
         //  Step 1 — Room Config
-        // ─────────────────────────────────────────────
- 
-        /// <summary>
-        /// Llamado cuando el examinador cambia los campos de min/max rooms.
-        /// Actualiza el contador de objetos totales.
-        /// </summary>
         public void OnRoomConfigChanged()
         {
             bool minParsed = int.TryParse(minRoomsInput?.text, out int min) && min > 0;
@@ -285,10 +248,8 @@ namespace Vortices
             BlockButton((int)SalaId.RoomConfig);
         }
  
-        // ─────────────────────────────────────────────
         //  Step 2 — File Browser
-        // ─────────────────────────────────────────────
- 
+
         public void OpenFileBrowserLocal()
         {
             AddBrowserToComponents();
@@ -350,14 +311,8 @@ namespace Vortices
             uiComponents[(int)SalaId.FileBrowser].GetComponent<FileBrowser>().SetAsPersistent(true);
         }
  
-        // ─────────────────────────────────────────────
         //  Step 3 — Object Selection
-        // ─────────────────────────────────────────────
- 
-        /// <summary>
-        /// Llama a RoomGeometry para obtener los tipos de objetos y genera las filas en la UI.
-        /// Se llama al entrar al Step 3.
-        /// </summary>
+       
         public void LoadObjectSelectionUI()
         {
             Debug.Log("[SalaPanel] LoadObjectSelectionUI llamado");
@@ -384,7 +339,7 @@ namespace Vortices
 
             Debug.Log($"[SalaPanel] Objetos encontrados: {objectCounts.Count} tipos");
             foreach (var pair in objectCounts)
-                Debug.Log($"  - {pair.Key}: {pair.Value}");
+                Debug.Log($"  Objeto llamado {pair.Key}: {pair.Value} encontrado(s) en el entorno.");
 
             objectSelected = new Dictionary<string, bool>();
 
@@ -407,7 +362,7 @@ namespace Vortices
                 if (label   != null) label.text   = prefabName;
                 if (counter != null) counter.text = $"({count})";
 
-                Debug.Log($"[SalaPanel] Fila creada para {prefabName}");
+                // Debug.Log($"[SalaPanel] Fila creada para {prefabName}");
 
                 // Capturar para el closure
                 string capturedName = prefabName;
@@ -461,9 +416,7 @@ namespace Vortices
             BlockButton((int)SalaId.ObjectSelection);
         }
  
-        // ─────────────────────────────────────────────
         //  Step 4 — Immersion Config
-        // ─────────────────────────────────────────────
  
         // Valores por defecto de los 6 niveles (mismos que AudioManager.EnsureDefaultLevels)
         private static readonly string[] DefaultLevelNames = {
@@ -583,10 +536,7 @@ namespace Vortices
             profile.spatialize   = ovr.spatialize;
         }
  
-        // ─────────────────────────────────────────────
-        //  Step 5 — Audio Config
-        // ─────────────────────────────────────────────
- 
+        //  Step 5 — Audio Config 
         private void SetupStep5Defaults()
         {
             if (baseVolumeSlider != null)
@@ -760,10 +710,7 @@ namespace Vortices
             BlockButton((int)SalaId.ActivityDirection);
         }
 
-        // ─────────────────────────────────────────────
         //  BlockButton
-        // ─────────────────────────────────────────────
- 
         public override void BlockButton(int componentId)
         {
             bool hasToBlock = true;
@@ -813,10 +760,7 @@ namespace Vortices
             }
         }
  
-        // ─────────────────────────────────────────────
         //  Envío de datos al SessionManager
-        // ─────────────────────────────────────────────
- 
         public void SendDataToSessionManager()
         {
             if (sessionManager == null)
@@ -885,9 +829,9 @@ namespace Vortices
                 sessionManager.isOnlineSession = sessionController.isOnlineMode;
 
             // Diagnóstico: confirmar modo online antes de lanzar
-            Debug.Log($"[SalaPanel] Lanzando sesión — isOnlineSession={sessionManager.isOnlineSession}, " +
-                      $"session='{sessionManager.sessionName}', env='{sessionManager.environmentName}', " +
-                      $"NetworkClient.isConnected={NetworkClient.isConnected}");
+            //Debug.Log($"[SalaPanel] Lanzando sesión — isOnlineSession={sessionManager.isOnlineSession}, " +
+            //          $"session='{sessionManager.sessionName}', env='{sessionManager.environmentName}', " +
+            //          $"NetworkClient.isConnected={NetworkClient.isConnected}");
 
             sessionManager.LaunchSession();
         }

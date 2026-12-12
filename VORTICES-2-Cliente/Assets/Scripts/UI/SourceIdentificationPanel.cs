@@ -8,23 +8,10 @@ using TMPro;
 
 namespace Vortices
 {
-    /// <summary>
-    /// SourceIdentificationPanel: Se adjunta a un GO DENTRO del Canvas de un VRPanel.
-    /// No crea Canvas propio — usa el Canvas padre del VRPanel.
-    ///
-    /// Flujo: Q1 (sala, lista) → Confirmar sala → Q2 (objeto, lista) → Confirmar objeto → Completado
-    ///
-    /// Navegación por teclado:
-    ///   Q1 lista → Flechas Arr/Abajo entre salas, Enter para seleccionar.
-    ///   Confirmar → Flechas Izq/Der entre Sí y No, Enter para confirmar.
-    ///   Q2 lista → Flechas Arr/Abajo entre botones, Enter para seleccionar.
-    ///   Completado → Flechas Izq/Der entre Repetir y Finalizar, Enter.
-    /// </summary>
+    
     public class SourceIdentificationPanel : MonoBehaviour
     {
-        // ─────────────────────────────────────────────
         //  Inspector
-        // ─────────────────────────────────────────────
         [Header("Actividad")]
         [Tooltip("Radio XZ en metros para detectar que el jugador se acercó a un emisor.")]
         [SerializeField] private float proximityRadius = 1.5f;
@@ -33,9 +20,7 @@ namespace Vortices
         [Tooltip("Tecla para simular acercamiento al primer emisor disponible.")]
         [SerializeField] private KeyCode simulateProximityKey = KeyCode.G;
 
-        // ─────────────────────────────────────────────
         //  Estado
-        // ─────────────────────────────────────────────
         private enum PanelState { Idle, Q1Room, ConfirmRoom, Q2Object, ConfirmObject, Completed, Results }
 
         public static SourceIdentificationPanel instance;
@@ -47,26 +32,24 @@ namespace Vortices
         private string            _objectAnswer;
         private readonly HashSet<AudioTargetMarker> _answered = new HashSet<AudioTargetMarker>();
 
-        // ─────────────────────────────────────────────
-        //  UI refs
-        // ─────────────────────────────────────────────
+        //  Referencias a elementos de UI
         private CanvasGroup     _group;
         private TextMeshProUGUI _subtitleText;
 
         // Referencia al teclado virtual de la mano
         private HandKeyboard _handKeyboard;
 
-        // Q1 — lista de salas (modo actual)
+        // Lista de salas (modo actual)
         private GameObject    _q1Section;
         private ScrollRect    _roomScrollRect;
         private RectTransform _roomContentRT;
         private Transform     _roomListContent;
 
-        // Q1 — campo de texto (comentado — descomentar para volver al teclado virtual)
+        // Campo de texto (comentado — descomentar para volver al teclado virtual)
         // private TMP_InputField _roomInputField;
         // private Button         _q1ContinueBtn;
 
-        // Q2 — lista de objetos
+        // Lista de objetos
         private GameObject     _objectSection;
         private ScrollRect     _objectScrollRect;
         private Transform      _objectListContent;
@@ -92,9 +75,7 @@ namespace Vortices
         private string _resultActualRoom;
         private string _resultActualObject;
 
-        // ─────────────────────────────────────────────
         //  Unity lifecycle
-        // ─────────────────────────────────────────────
         private void Awake()
         {
             instance = this;
@@ -145,9 +126,7 @@ namespace Vortices
             }
         }
 
-        // ─────────────────────────────────────────────
         //  Detección de proximidad
-        // ─────────────────────────────────────────────
         // API pública: SonidosPanel llama esto al presionar/silenciar Emitir
         public void SetActiveMarker(AudioTargetMarker marker) => _activeMarker = marker;
 
@@ -177,9 +156,7 @@ namespace Vortices
             SetVisible(true);
         }
 
-        // ─────────────────────────────────────────────
-        //  Máquina de estados
-        // ─────────────────────────────────────────────
+        //  Máquina de estados 
         private void EnterState(PanelState s)
         {
             _state = s;
@@ -225,9 +202,7 @@ namespace Vortices
             }
         }
 
-        // ─────────────────────────────────────────────
-        //  Q1 — lista de números de sala
-        // ─────────────────────────────────────────────
+        //  Lista de números de sala
         private IEnumerator BuildRoomButtonsNextFrame()
         {
             for (int i = _roomListContent.childCount - 1; i >= 0; i--)
@@ -312,9 +287,7 @@ namespace Vortices
         //     EnterState(PanelState.ConfirmRoom);
         // }
 
-        // ─────────────────────────────────────────────
-        //  Q2 — lista de objetos
-        // ─────────────────────────────────────────────
+        //  Lista de objetos 
         private IEnumerator BuildObjectButtonsNextFrame()
         {
             for (int i = _objectListContent.childCount - 1; i >= 0; i--)
@@ -380,9 +353,7 @@ namespace Vortices
                 Select(buttons[0].gameObject);
         }
 
-        // ─────────────────────────────────────────────
-        //  Callbacks
-        // ─────────────────────────────────────────────
+        //  Callbacks de botones y confirmaciones
         private void OnObjectSelected(string objectLabel)
         {
             _objectAnswer = objectLabel;
@@ -434,9 +405,7 @@ namespace Vortices
             Debug.Log("[SourceID] Resultados cerrados");
         }
 
-        // ─────────────────────────────────────────────
-        //  Visibilidad
-        // ─────────────────────────────────────────────
+        //  Visibilidad de la UI
         private static void Select(GameObject go)
         {
             if (EventSystem.current != null)
@@ -452,9 +421,7 @@ namespace Vortices
             if (!visible) Select(null);
         }
 
-        // ─────────────────────────────────────────────
-        //  Resultados
-        // ─────────────────────────────────────────────
+        //  Resultados obtenidos
         private void ComputeResults()
         {
             string actualObject = _currentMarker?.labelDisplayName ?? _currentMarker?.prefabType ?? "?";
@@ -495,9 +462,7 @@ namespace Vortices
             }
         }
 
-        // ─────────────────────────────────────────────
-        //  CSV
-        // ─────────────────────────────────────────────
+        //  Guardado de datos en el CSV
         private void LogResponse()
         {
             if (_currentMarker == null) return;
@@ -539,9 +504,7 @@ namespace Vortices
             }
         }
 
-        // ─────────────────────────────────────────────
-        //  Construcción de UI
-        // ─────────────────────────────────────────────
+        //  Construcción de la UI
         private void BuildUI()
         {
             _group = GetComponent<CanvasGroup>() ?? gameObject.AddComponent<CanvasGroup>();
@@ -908,8 +871,8 @@ namespace Vortices
     }
 }
 
-// Componente auxiliar: auto-scrollea el ScrollRect cuando este botón es seleccionado.
-// Implementa solo ISelectHandler para NO interferir con los eventos de drag/scroll del ScrollRect.
+    // Componente auxiliar: auto-scrollea el ScrollRect cuando este botón es seleccionado.
+    // Implementa solo ISelectHandler para NO interferir con los eventos de drag/scroll del ScrollRect.
 public class ScrollOnSelect : MonoBehaviour, UnityEngine.EventSystems.ISelectHandler
 {
     public ScrollRect scrollRect;

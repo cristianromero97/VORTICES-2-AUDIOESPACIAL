@@ -2,21 +2,9 @@ using UnityEngine;
  
 namespace Vortices
 {
-    /// <summary>
-    /// RoomGeometry: Construye la geometría de un corredor lineal con salas laterales.
-    ///
-    /// LÍMITE DE SALAS:
-    ///   roomCount se clampea automáticamente a maxRooms para evitar que valores
-    ///   altos generen demasiados GameObjects y congelen la escena. Se emite un
-    ///   warning en consola si el valor configurado supera el límite.
-    /// </summary>
     [DisallowMultipleComponent]
     public class RoomGeometry : MonoBehaviour
     {
-        // ─────────────────────────────────────────────
-        //  Inspector
-        // ─────────────────────────────────────────────
- 
         [Header("Generación")]
         [SerializeField] private bool generateOnStart = false;
         [Tooltip("Si está activo, la generación inicial (generateOnStart) se hace invisible. " +
@@ -60,15 +48,7 @@ namespace Vortices
         [Tooltip("Encargado de instanciar muebles en cada sala. Puede ser null si no se usan muebles.")]
         [SerializeField] private RoomFurniturePlacer furniturePlacer;
  
-        // ─────────────────────────────────────────────
-        //  Constantes
-        // ─────────────────────────────────────────────
- 
         private const string GeneratedRootName = "GeneratedScenario";
- 
-        // ─────────────────────────────────────────────
-        //  Unity
-        // ─────────────────────────────────────────────
  
         private void Start()
         {
@@ -106,14 +86,8 @@ namespace Vortices
         }
 #endif
  
-        // ─────────────────────────────────────────────
-        //  API pública
-        // ─────────────────────────────────────────────
- 
-        /// <summary>
-        /// Calcula el total de objetos que se generarían con el roomCount actual.
-        /// Llamado por SalaPanel en el Step 1.
-        /// </summary>
+        
+        //  API pública - Calcula conteos de objetos y aplica configuración de salas
         public int GetTotalObjectCount()
         {
             if (furniturePlacer == null) return 0;
@@ -121,10 +95,6 @@ namespace Vortices
             return furniturePlacer.CalculateTotalObjects(safeCount);
         }
  
-        /// <summary>
-        /// Devuelve el conteo de objetos por tipo de prefab para el roomCount actual.
-        /// Llamado por SalaPanel en el Step 3.
-        /// </summary>
         public System.Collections.Generic.Dictionary<string, int> GetObjectCountsByType()
         {
             if (furniturePlacer == null)
@@ -133,9 +103,6 @@ namespace Vortices
             return furniturePlacer.CalculateObjectCounts(safeCount);
         }
  
-        /// <summary>
-        /// Aplica roomCount y maxRooms desde el SalaPanel antes de generar.
-        /// </summary>
         public void SetRoomConfig(int minRooms, int maxRoomsValue)
         {
             roomCount = Mathf.Max(1, minRooms);
@@ -177,10 +144,8 @@ namespace Vortices
                 MovePlayerToStart();
         }
  
-        /// <summary>
-        /// Activa o desactiva los MeshRenderers del escenario generado sin destruirlo.
-        /// Los colliders se mantienen activos para que el jugador tenga piso.
-        /// </summary>
+        
+        // Activa o desactiva los MeshRenderers del escenario generado sin destruirlo.
         public void SetScenarioVisible(bool visible)
         {
             Transform root = transform.Find(GeneratedRootName);
@@ -205,10 +170,7 @@ namespace Vortices
             Destroy(root.gameObject);
         }
  
-        // ─────────────────────────────────────────────
         //  Construcción del corredor
-        // ─────────────────────────────────────────────
- 
         private void BuildCorridor(Transform parent, float totalLength, int safeRoomCount)
         {
             CreateBlock("CorridorFloor",

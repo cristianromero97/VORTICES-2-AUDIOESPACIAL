@@ -6,17 +6,17 @@
             {
                 "type": "System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
                 "key": "tokenKey",
-                "value": "{\"m_Value\":\"\"}"
+                "value": "{\"m_Value\":\"USAvg0wEHRmToHwDq6IvFaVpHu1QPfBx\"}"
             },
             {
                 "type": "System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
                 "key": "tokenIssuer",
-                "value": "{\"m_Value\":\"46739-vorti-49893-udash\"}"
+                "value": "{\"m_Value\":\"46741-vorti-92987\"}"
             },
             {
                 "type": "System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
                 "key": "server",
-                "value": "{\"m_Value\":\"https://unity.vivox.com/appconfig/46739-vorti-49893-udash\"}"
+                "value": "{\"m_Value\":\"https://unity.vivox.com/appconfig/46741-vorti-92987\"}"
             },
             {
                 "type": "System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
